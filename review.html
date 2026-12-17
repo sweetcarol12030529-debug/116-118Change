@@ -68,6 +68,9 @@
                                 <span class="text-sm font-bold text-purple-900 bg-white px-3 py-1.5 rounded-xl border border-purple-200 shadow-xs">
                                     <i class="fa-solid fa-user-tie text-purple-600 mr-1"></i>目前主管：<span id="currentSupervisorName" class="text-indigo-700"></span>
                                 </span>
+                                <button type="button" id="openChangePinBtn" class="bg-teal-600 hover:bg-teal-700 text-white text-sm font-bold py-1.5 px-3.5 rounded-xl shadow-sm transition cursor-pointer inline-flex items-center gap-1.5">
+                                    <i class="fa-solid fa-key"></i> 修改密碼
+                                </button>
                                 <button type="button" id="supervisorLogoutBtn" class="bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold py-1.5 px-3.5 rounded-xl shadow-sm transition cursor-pointer inline-flex items-center gap-1.5">
                                     <i class="fa-solid fa-right-from-bracket"></i> 登出
                                 </button>
@@ -136,6 +139,56 @@
                 </button>
                 <button type="button" id="approveActionBtn" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-5 rounded-2xl shadow-lg transition flex items-center justify-center gap-2 text-base cursor-pointer">
                     <i class="fa-solid fa-circle-check text-lg"></i> 核准 (Approve)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 主管自行修改安全密碼彈窗 -->
+    <div id="changePinModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4 hidden text-base">
+        <div class="bg-white rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4">
+            <div class="flex items-center justify-between border-b border-purple-200 pb-3">
+                <h3 class="text-xl font-extrabold text-purple-950 flex items-center gap-2">
+                    <i class="fa-solid fa-key text-teal-600"></i> 修改審核安全密碼
+                </h3>
+                <button type="button" id="closeChangePinModal" class="text-slate-400 hover:text-slate-700 text-xl font-bold cursor-pointer p-1">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="space-y-3.5 text-left">
+                <div>
+                    <label class="block text-sm font-bold text-purple-950 mb-1">原安全密碼 <span class="text-rose-600">*</span></label>
+                    <div class="relative">
+                        <input type="password" id="oldPinInput" placeholder="請輸入目前使用的安全密碼..." class="w-full rounded-xl border border-purple-300 bg-purple-50/50 p-2.5 pr-11 text-base font-medium text-slate-800">
+                        <button type="button" data-target="oldPinInput" class="toggle-pin-eye absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-purple-700 cursor-pointer text-base">
+                            <i class="fa-solid fa-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-purple-950 mb-1">新安全密碼 <span class="text-rose-600">*</span></label>
+                    <div class="relative">
+                        <input type="password" id="newPinInput" placeholder="請輸入新安全密碼..." class="w-full rounded-xl border border-purple-300 bg-purple-50/50 p-2.5 pr-11 text-base font-medium text-slate-800">
+                        <button type="button" data-target="newPinInput" class="toggle-pin-eye absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-purple-700 cursor-pointer text-base">
+                            <i class="fa-solid fa-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-bold text-purple-950 mb-1">確認新安全密碼 <span class="text-rose-600">*</span></label>
+                    <div class="relative">
+                        <input type="password" id="confirmNewPinInput" placeholder="請再次輸入新安全密碼..." class="w-full rounded-xl border border-purple-300 bg-purple-50/50 p-2.5 pr-11 text-base font-medium text-slate-800">
+                        <button type="button" data-target="confirmNewPinInput" class="toggle-pin-eye absolute inset-y-0 right-0 pr-3.5 flex items-center text-slate-400 hover:text-purple-700 cursor-pointer text-base">
+                            <i class="fa-solid fa-eye-slash"></i>
+                        </button>
+                    </div>
+                </div>
+                <div id="changePinErrorMsg" class="hidden text-sm font-bold text-rose-600 bg-rose-50 p-2.5 rounded-xl border border-rose-200"></div>
+            </div>
+            <div class="flex gap-2.5 pt-2">
+                <button type="button" id="cancelChangePinBtn" class="flex-1 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl cursor-pointer">取消</button>
+                <button type="button" id="saveChangePinBtn" class="flex-1 bg-teal-600 hover:bg-teal-700 text-white font-bold py-2.5 rounded-xl shadow-md cursor-pointer flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-floppy-disk"></i> 確認修改
                 </button>
             </div>
         </div>
@@ -299,6 +352,111 @@
             `;
             showCustomMessage("您已成功登出主管審核系統。", "已登出");
         });
+
+        // ================= 主管自行修改安全密碼模組 =================
+        const openChangePinBtn = document.getElementById('openChangePinBtn');
+        const changePinModal = document.getElementById('changePinModal');
+        const closeChangePinModal = document.getElementById('closeChangePinModal');
+        const cancelChangePinBtn = document.getElementById('cancelChangePinBtn');
+        const saveChangePinBtn = document.getElementById('saveChangePinBtn');
+        const oldPinInput = document.getElementById('oldPinInput');
+        const newPinInput = document.getElementById('newPinInput');
+        const confirmNewPinInput = document.getElementById('confirmNewPinInput');
+        const changePinErrorMsg = document.getElementById('changePinErrorMsg');
+
+        function resetChangePinModal() {
+            oldPinInput.value = "";
+            newPinInput.value = "";
+            confirmNewPinInput.value = "";
+            oldPinInput.type = "password";
+            newPinInput.type = "password";
+            confirmNewPinInput.type = "password";
+            document.querySelectorAll('.toggle-pin-eye i').forEach(icon => {
+                icon.className = "fa-solid fa-eye-slash";
+            });
+            changePinErrorMsg.classList.add('hidden');
+            changePinErrorMsg.textContent = "";
+        }
+
+        // 切換修改密碼視窗中的「顯示 / 隱藏密碼」眼睛圖示
+        document.querySelectorAll('.toggle-pin-eye').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetId = btn.getAttribute('data-target');
+                const inputEl = document.getElementById(targetId);
+                const iconEl = btn.querySelector('i');
+                if (!inputEl || !iconEl) return;
+                const isPwd = inputEl.type === 'password';
+                inputEl.type = isPwd ? 'text' : 'password';
+                iconEl.className = isPwd ? 'fa-solid fa-eye text-purple-600' : 'fa-solid fa-eye-slash';
+            });
+        });
+
+        openChangePinBtn.addEventListener('click', () => {
+            resetChangePinModal();
+            changePinModal.classList.remove('hidden');
+        });
+        closeChangePinModal.addEventListener('click', () => changePinModal.classList.add('hidden'));
+        cancelChangePinBtn.addEventListener('click', () => changePinModal.classList.add('hidden'));
+
+        saveChangePinBtn.addEventListener('click', async () => {
+            const supName = reviewSupervisorSelect.value;
+            const supRole = reviewRoleSelect.value;
+            const currentPin = reviewPinInput.value.trim();
+            const oldPin = oldPinInput.value.trim();
+            const newPin = newPinInput.value.trim();
+            const confirmPin = confirmNewPinInput.value.trim();
+
+            if (!oldPin || !newPin || !confirmPin) {
+                changePinErrorMsg.textContent = "請完整填寫原安全密碼、新安全密碼與確認新安全密碼！";
+                changePinErrorMsg.classList.remove('hidden');
+                return;
+            }
+            if (oldPin !== currentPin) {
+                changePinErrorMsg.textContent = "您輸入的「原安全密碼」不正確，請重新確認！";
+                changePinErrorMsg.classList.remove('hidden');
+                return;
+            }
+            if (newPin !== confirmPin) {
+                changePinErrorMsg.textContent = "兩次輸入的「新安全密碼」不一致！";
+                changePinErrorMsg.classList.remove('hidden');
+                return;
+            }
+            if (newPin === oldPin) {
+                changePinErrorMsg.textContent = "新安全密碼不能與原安全密碼相同！";
+                changePinErrorMsg.classList.remove('hidden');
+                return;
+            }
+
+            changePinErrorMsg.classList.add('hidden');
+            saveChangePinBtn.disabled = true;
+            saveChangePinBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 更新中...`;
+
+            try {
+                await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: "changeApproverPin",
+                        supervisorName: supName,
+                        roleType: supRole,
+                        oldPin: oldPin,
+                        newPin: newPin
+                    })
+                });
+                reviewPinInput.value = newPin;
+                changePinModal.classList.add('hidden');
+                showCustomMessage("您的審核安全密碼已成功修改！下次登入請使用新密碼。", "修改成功");
+            } catch (err) {
+                console.error(err);
+                changePinErrorMsg.textContent = "網路連線錯誤，密碼修改失敗，請稍後再試。";
+                changePinErrorMsg.classList.remove('hidden');
+            } finally {
+                saveChangePinBtn.disabled = false;
+                saveChangePinBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> 確認修改`;
+            }
+        });
+        // ============================================================
 
         function escapeAttr(str) {
             return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\r?\n/g, '<br>');
