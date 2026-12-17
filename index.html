@@ -120,17 +120,17 @@
             </div>
 
             <form id="budgetChangeForm" class="space-y-6">
-                <!-- 區塊一：範疇與子計畫 -->
-                <div class="p-5 rounded-2xl bg-purple-50/70 border border-purple-200 space-y-4">
-                    <h3 class="text-base sm:text-lg font-extrabold text-purple-950 flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-full bg-purple-700 text-white text-sm flex items-center justify-center">1</span>
-                        選擇範疇與子計畫
+                <!-- 區塊一：經費流出 -->
+                <div class="p-5 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-4">
+                    <h3 class="text-base sm:text-lg font-extrabold text-rose-900 flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-full bg-rose-600 text-white text-sm flex items-center justify-center">1</span>
+                        經費流出項目
                     </h3>
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1.5">範疇 <span class="text-rose-500">*</span></label>
-                            <select id="scopeSelect" required class="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-blue-500">
-                                <option value="">請選擇範疇...</option>
+                            <label class="block text-sm font-bold text-rose-900 mb-1.5">流出範疇 <span class="text-rose-500">*</span></label>
+                            <select id="fromScopeSelect" required class="w-full rounded-xl border border-rose-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-rose-500">
+                                <option value="">請選擇流出範疇...</option>
                                 <option value="範疇一">範疇一</option>
                                 <option value="範疇二">範疇二</option>
                                 <option value="範疇三">範疇三</option>
@@ -138,20 +138,12 @@
                             </select>
                         </div>
                         <div>
-                            <label class="block text-sm font-bold text-slate-700 mb-1.5">子計畫名稱 <span class="text-rose-500">*</span></label>
-                            <select id="subProjectSelect" required class="w-full rounded-xl border border-slate-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-blue-500">
-                                <option value="">請先選擇範疇...</option>
+                            <label class="block text-sm font-bold text-rose-900 mb-1.5">流出子計畫名稱 <span class="text-rose-500">*</span></label>
+                            <select id="fromSubProjectSelect" required class="w-full rounded-xl border border-rose-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-rose-500">
+                                <option value="">請先選擇流出範疇...</option>
                             </select>
                         </div>
                     </div>
-                </div>
-
-                <!-- 區塊二：經費流出 -->
-                <div class="p-5 rounded-2xl bg-rose-50/70 border border-rose-200 space-y-4">
-                    <h3 class="text-base sm:text-lg font-extrabold text-rose-900 flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-full bg-rose-600 text-white text-sm flex items-center justify-center">2</span>
-                        經費流出項目
-                    </h3>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
                             <label class="block text-sm font-bold text-rose-900 mb-1.5">經費類別 <span class="text-rose-500">*</span></label>
@@ -188,12 +180,30 @@
                     </div>
                 </div>
 
-                <!-- 區塊三：流用至經費項目 (流入) -->
+                <!-- 區塊二：流用至經費項目 (流入) -->
                 <div class="p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-4">
                     <h3 class="text-base sm:text-lg font-extrabold text-emerald-900 flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-sm flex items-center justify-center">3</span>
+                        <span class="w-7 h-7 rounded-full bg-emerald-600 text-white text-sm flex items-center justify-center">2</span>
                         流用至經費項目（流入）
                     </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-bold text-emerald-900 mb-1.5">流入範疇 <span class="text-rose-500">*</span></label>
+                            <select id="toScopeSelect" required class="w-full rounded-xl border border-emerald-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-emerald-500">
+                                <option value="">請選擇流入範疇...</option>
+                                <option value="範疇一">範疇一</option>
+                                <option value="範疇二">範疇二</option>
+                                <option value="範疇三">範疇三</option>
+                                <option value="範疇四">範疇四</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold text-emerald-900 mb-1.5">流入子計畫名稱 <span class="text-rose-500">*</span></label>
+                            <select id="toSubProjectSelect" required class="w-full rounded-xl border border-emerald-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-emerald-500">
+                                <option value="">請先選擇流入範疇...</option>
+                            </select>
+                        </div>
+                    </div>
                     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                         <div>
                             <label class="block text-sm font-bold text-emerald-900 mb-1.5">經費類別 <span class="text-rose-500">*</span></label>
@@ -237,10 +247,10 @@
                     </div>
                 </div>
 
-                <!-- 區塊四：變更理由與簽核主管 -->
+                <!-- 區塊三：變更理由與簽核主管 -->
                 <div class="p-5 rounded-2xl bg-indigo-50/70 border border-indigo-200 space-y-4">
                     <h3 class="text-base sm:text-lg font-extrabold text-indigo-950 flex items-center gap-2">
-                        <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">4</span>
+                        <span class="w-7 h-7 rounded-full bg-indigo-600 text-white text-sm flex items-center justify-center">3</span>
                         變更理由與指定簽核主管
                     </h3>
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -851,8 +861,8 @@
         const openChangePwdBtn = document.getElementById('openChangePwdBtn');
         const logoutBtn = document.getElementById('logoutBtn');
 
-        const scopeSelect = document.getElementById('scopeSelect');
-        const subProjectSelect = document.getElementById('subProjectSelect');
+        const fromScopeSelect = document.getElementById('fromScopeSelect');
+        const fromSubProjectSelect = document.getElementById('fromSubProjectSelect');
         const fromSource = document.getElementById('fromSource');
         const fromCategory = document.getElementById('fromCategory');
         const fromItem = document.getElementById('fromItem');
@@ -861,6 +871,8 @@
         const fromGuidelineBox = document.getElementById('fromGuidelineBox');
         const fromGuidelineText = document.getElementById('fromGuidelineText');
 
+        const toScopeSelect = document.getElementById('toScopeSelect');
+        const toSubProjectSelect = document.getElementById('toSubProjectSelect');
         const toSource = document.getElementById('toSource');
         const toCategory = document.getElementById('toCategory');
         const toItem = document.getElementById('toItem');
@@ -939,14 +951,12 @@
                     authGateModal.classList.add('hidden');
                     mainAppContainer.classList.remove('hidden');
                     if (currentAuth.allowedScope && currentAuth.allowedScope !== "全部") {
-                        scopeSelect.value = currentAuth.allowedScope;
-                        updateSubProjectsAndApprovers();
+                        fromScopeSelect.value = currentAuth.allowedScope;
+                        updateSubProjectsByPrefix('from');
+                        updateApproversByScope(currentAuth.allowedScope);
                         if (currentAuth.allowedSubProject && currentAuth.allowedSubProject !== "全部") {
-                            subProjectSelect.value = currentAuth.allowedSubProject;
-                            resetCascade('from');
-                            resetCascade('to');
+                            fromSubProjectSelect.value = currentAuth.allowedSubProject;
                             populateSources('from');
-                            populateSources('to');
                         }
                     }
                 } else {
@@ -998,10 +1008,10 @@
             loadMyCases();
         });
 
-        // ==================== 五層級精準連動邏輯 ====================
-        function getSubProjKey() {
-            const sc = scopeSelect.value;
-            const sp = subProjectSelect.value;
+        // ==================== 五層級精準連動邏輯（流出與流入各自獨立） ====================
+        function getSubProjKey(prefix) {
+            const sc = (prefix === 'from' ? fromScopeSelect : toScopeSelect).value;
+            const sp = (prefix === 'from' ? fromSubProjectSelect : toSubProjectSelect).value;
             return (sc && sp) ? `${sc}::${sp}` : "";
         }
 
@@ -1018,22 +1028,23 @@
             gBox.classList.add('hidden');
         }
 
-        function updateSubProjectsAndApprovers() {
-            const sc = scopeSelect.value;
-            subProjectSelect.innerHTML = `<option value="">請選擇子計畫名稱...</option>`;
-            resetCascade('from');
-            resetCascade('to');
+        function updateSubProjectsByPrefix(prefix) {
+            const sc = (prefix === 'from' ? fromScopeSelect : toScopeSelect).value;
+            const spEl = prefix === 'from' ? fromSubProjectSelect : toSubProjectSelect;
+            spEl.innerHTML = `<option value="">請選擇${prefix === 'from' ? '流出' : '流入'}子計畫名稱...</option>`;
+            resetCascade(prefix);
 
             if (sc && scopeSubProjectsMap[sc]) {
                 scopeSubProjectsMap[sc].forEach(sp => {
                     const opt = document.createElement('option');
                     opt.value = sp;
                     opt.textContent = sp;
-                    subProjectSelect.appendChild(opt);
+                    spEl.appendChild(opt);
                 });
             }
+        }
 
-            // 更新第一關與第二關簽核主管選單
+        function updateApproversByScope(sc) {
             approverSelect.innerHTML = `<option value="">請選擇子計畫負責人...</option>`;
             viceConvenerSelect.innerHTML = `<option value="">請選擇各範疇副召集人...</option>`;
             if (sc) {
@@ -1053,7 +1064,7 @@
         }
 
         function populateSources(prefix) {
-            const key = getSubProjKey();
+            const key = getSubProjKey(prefix);
             const srcEl = prefix === 'from' ? fromSource : toSource;
             const catEl = prefix === 'from' ? fromCategory : toCategory;
             const itemEl = prefix === 'from' ? fromItem : toItem;
@@ -1078,7 +1089,7 @@
         }
 
         function populateCategories(prefix) {
-            const key = getSubProjKey();
+            const key = getSubProjKey(prefix);
             const srcVal = (prefix === 'from' ? fromSource : toSource).value;
             const catEl = prefix === 'from' ? fromCategory : toCategory;
             const itemEl = prefix === 'from' ? fromItem : toItem;
@@ -1102,7 +1113,7 @@
         }
 
         function populateItems(prefix) {
-            const key = getSubProjKey();
+            const key = getSubProjKey(prefix);
             const srcVal = (prefix === 'from' ? fromSource : toSource).value;
             const catVal = (prefix === 'from' ? fromCategory : toCategory).value;
             const itemEl = prefix === 'from' ? fromItem : toItem;
@@ -1125,7 +1136,7 @@
         }
 
         function populateDetails(prefix) {
-            const key = getSubProjKey();
+            const key = getSubProjKey(prefix);
             const srcVal = (prefix === 'from' ? fromSource : toSource).value;
             const catVal = (prefix === 'from' ? fromCategory : toCategory).value;
             const itemVal = (prefix === 'from' ? fromItem : toItem).value;
@@ -1147,7 +1158,7 @@
         }
 
         function showGuideline(prefix) {
-            const key = getSubProjKey();
+            const key = getSubProjKey(prefix);
             const detVal = (prefix === 'from' ? fromDetail : toDetail).value;
             const gBox = prefix === 'from' ? fromGuidelineBox : toGuidelineBox;
             const gText = prefix === 'from' ? fromGuidelineText : toGuidelineText;
@@ -1161,17 +1172,18 @@
             gBox.classList.remove('hidden');
         }
 
-        scopeSelect.addEventListener('change', updateSubProjectsAndApprovers);
-        subProjectSelect.addEventListener('change', () => {
-            populateSources('from');
-            populateSources('to');
+        fromScopeSelect.addEventListener('change', () => {
+            updateSubProjectsByPrefix('from');
+            updateApproversByScope(fromScopeSelect.value);
         });
-
+        fromSubProjectSelect.addEventListener('change', () => populateSources('from'));
         fromSource.addEventListener('change', () => populateCategories('from'));
         fromCategory.addEventListener('change', () => populateItems('from'));
         fromItem.addEventListener('change', () => populateDetails('from'));
         fromDetail.addEventListener('change', () => showGuideline('from'));
 
+        toScopeSelect.addEventListener('change', () => updateSubProjectsByPrefix('to'));
+        toSubProjectSelect.addEventListener('change', () => populateSources('to'));
         toSource.addEventListener('change', () => populateCategories('to'));
         toCategory.addEventListener('change', () => populateItems('to'));
         toItem.addEventListener('change', () => populateDetails('to'));
@@ -1213,9 +1225,9 @@
                 action: "submit",
                 account: currentAuth.account,
                 password: currentAuth.password,
-                fromCategoryScope: scopeSelect.value,
-                fromSubProject: subProjectSelect.value,
-                toSubProject: subProjectSelect.value,
+                fromCategoryScope: fromScopeSelect.value,
+                fromSubProject: fromSubProjectSelect.value,
+                toSubProject: toSubProjectSelect.value,
                 fromSource: fromSource.value,
                 fromCategory: fromCategory.value,
                 fromItem: fromItem.value,
@@ -1244,6 +1256,10 @@
                 });
                 showCustomMessage("經費變更申請已成功送出，系統已寄發簽核通知給第一關子計畫負責人！", "送出成功");
                 budgetChangeForm.reset();
+                fromSubProjectSelect.innerHTML = `<option value="">請先選擇流出範疇...</option>`;
+                toSubProjectSelect.innerHTML = `<option value="">請先選擇流入範疇...</option>`;
+                approverSelect.innerHTML = `<option value="">請先選擇流出範疇...</option>`;
+                viceConvenerSelect.innerHTML = `<option value="">請先選擇流出範疇...</option>`;
                 resetCascade('from');
                 resetCascade('to');
             } catch (err) {
