@@ -215,11 +215,7 @@
         const reviewPinInput = document.getElementById('reviewPinInput');
         const togglePasswordIcon = document.getElementById('togglePasswordIcon');
 
-        togglePasswordBtn.addEventListener('click', () => {
-            const isPassword = reviewPinInput.type === 'password';
-            reviewPinInput.type = isPassword ? 'text' : 'password';
-            togglePasswordIcon.className = isPassword ? 'fa-solid fa-eye text-purple-600' : 'fa-solid fa-eye-slash';
-        });
+        // 眼睛按鈕改由下方統一的事件委派處理，避免重複綁定導致點一下切換兩次而失效
 
         const fetchPendingBtn = document.getElementById('fetchPendingBtn');
         const reviewRoleSelect = document.getElementById('reviewRoleSelect');
@@ -237,7 +233,214 @@
 
         let currentActiveRowIndex = null;
 
-        // 預設名單（載入後端設定後會自動同步）
+        // 支用說明或編列基準對照表（與 index.html 同步）
+        const subProjectDetailGuidelinesMap = {
+            "範疇一::AI 輔助數位病理分析模組": {
+                "專任助理": "解剖病理科子計畫，36800*13.5個月=496,800",
+                "公提勞工退休金": "解剖病理科子計畫，雇主應負擔勞退項目。2292*12個月=27,504",
+                "勞健保費": "解剖病理科子計畫，雇主應負擔勞健保。5388*12個月=64,656",
+                "租金": "1. 乳癌免疫染色（IHC）定量AI分析模組-Ki67/ER/PR/HER2 ($600,000)\n2. 胃切片（Gastric Biopsy）AI分析模組 ($600,000)\n3. 大腸切片（Colon Biopsy）AI分析模組 ($600,000)",
+                "其他": "AI模組預先推論流程整合服務費(乳癌免疫染色分析模組) ($600,000)",
+                "數位教學片管理系統": "教學模組第一期(大林慈院數位教學片管理系統) ($300,000)",
+                "儲存空間雲端擴充既長短期儲存管理模組": "儲存空間雲端擴充既長短期儲存管理模組 ($1,200,000)"
+            },
+            "範疇一::建立雲嘉區域數據基礎之人力價值化管理": {
+                "兼任人員": "1. 醫療人員：$6000×12月×2人=$144,000\n2. 統計師：$6000×12月×3人=$216,000",
+                "維護費": "實施計畫所需購入「AI軟體(Deep Q)」維護費。$30000×5次=$150,000",
+                "講座鐘點費": "邀請講師或專家出席會議費用: $2,000 /節。$2,000×4小時(節)=$8,000",
+                "資料蒐集費": "申購計畫所需資料庫(如健保資料庫、死因統計檔或出生通報檔等) $30,000×1件=$30,000"
+            },
+            "範疇一::推動CDSS系統提升醫療人員效率與滿意度": {
+                "專任助理": "專任助理薪資：36,300×13.5個月=490,050",
+                "勞健保費": "專任助理勞健保費：5,120×12個月=61,440",
+                "公提勞工退休金": "專任助理公提勞工退休金：2,178×12個月=26,136",
+                "藥品檢測機": "依計畫編列 ($1,500,000)",
+                "智能化療藥物調配設備INX-Mini PCD": "智能化療藥物調配設備(含所需相關耗材及零件) ($12,600,000)",
+                "維護費": "智能化療藥物調配設備PCD年度維護保養費 ($1,260,000×2=$2,520,000)"
+            },
+            "範疇一::智慧內視鏡輔助系統導入": {
+                "專任助理": "含薪資、退休金、保險及其他依法應給予項目。40690*1人*13.5個月=549,315",
+                "勞健保費": "雇主應負擔之勞健保項目。5,924*1人*12個月=71,088",
+                "公提勞工退休金": "雇主應負擔之勞退項目。2,520*1人*12個月=30,240",
+                "文具紙張": "計畫所需油墨、碳粉匣、紙張、文具等費用。",
+                "印刷": "計畫所需報表書告、推廣資料等之印刷裝訂及影印費",
+                "電腦處理費": "實施本計畫所需電腦資料處理費。包括資料譯碼及鍵入費、硬碟、隨身碟等。",
+                "維護費": "供設備硬體維護用 ($1,000×20次=$20,000)"
+            },
+            "範疇一::雲嘉地區醫療人員心理健康支持計畫": {
+                "專任助理": "臨床心理中心子計畫，$48,000*13.5個月=648,000",
+                "勞健保費": "臨床心理中心子計畫，6578*12個月=78,936",
+                "公提勞工退休金": "臨床心理中心子計畫，2,892×12個月=34,704",
+                "文具紙張": "實施本計畫所需紙張、文具等費用。",
+                "調查訪問費": "辦理醫療人員心理健康需求調查，填答獎勵(禮券)每份100元。",
+                "國內旅費": "跨院合作、教育訓練、專家會議及心理健康促進活動差旅費。",
+                "臨時人員費": "按時計酬每小時205元計，含雇主應負擔勞健保及勞退。",
+                "講座鐘點費": "合作醫院講師每場1,000元，非合作醫院講師每場2,000元。",
+                "雜支費": "郵資、快遞、臨時影印及其他零星行政支出。",
+                "材料費": "心理健康促進、諮商輔導、工作坊及課程所需教具媒材及耗材。",
+                "餐費": "員工關懷課程、教育訓練、成果分享會議等逾用餐時間之餐飲支出。",
+                "其他": "支持性團體活動(400元/人次)及個別心理諮商(1,500元/人次)。",
+                "出席費": "專家諮詢會議出席費 ($2,500/次)。",
+                "印刷": "活動背板、海報、宣導品及相關印刷製作費。",
+                "租金": "場地、設備及車輛租用等租金費用。",
+                "不斷電系統(UPS) 2KVA": "建置心理健康支持平台主機及資訊設備不斷電系統。",
+                "網路攝影機 (Web Camera)": "供遠距心理諮商、跨院個案討論及線上會議使用。"
+            },
+            "範疇一::導入智能輔助、優化手術作業系統": {
+                "搬運機器人管理系統": "依計畫編列 ($3,987,000)",
+                "UDI進階應用_智能供應中心單支器械/手術盤包追蹤追溯管理系統階段導入_手術盤及非手術包追蹤追溯": "依計畫編列，資訊系統 ($6,230,000)",
+                "搬運機器人": "依計畫編列，資本門_設備 ($6,558,360)"
+            },
+            "範疇二::多元人才培育、全方位能力導向醫療學習網絡": {
+                "公提勞工退休金": "程式設計師 3,180×12×2=76,320；專案經理 2,520×12=30,240；一般助理 2,178×12=26,136",
+                "程式設計師": "51,810×13.5個月×2人=1,398,870",
+                "專案經理": "41,500×13.5個月=560,250",
+                "專任助理": "36,300×13.5個月=490,050",
+                "勞健保費": "程式設計師 6,818×12×2；專案經理 5,924×12；一般助理 5,120×12",
+                "國外旅費": "補助款：AMEE、ACGME、VENTI 2027 研討會；機構配合款：UCSD 質子治療見習",
+                "講座鐘點費": "外聘2,000元/時，內聘1,000元/時；機構配合款：國外講員來台費用",
+                "租金": "Azure Backup、Virti human、Virti 360、Articulate 360 AI、Adobe Creative Cloud",
+                "餐費": "工作坊、研討會餐費 ($150×100份)",
+                "郵電費": "中華電信月租 13,690×12個月",
+                "資料蒐集費": "購置國內外參考書籍、期刊或資料檢索費",
+                "材料費": "技能訓練消耗性醫材費",
+                "其他": "Gener8教學系統高擬真模擬教案 ($100,000)",
+                "電腦": "高階運算電腦 ($100,000)",
+                "筆電": "筆電 ($40,000×2組=$80,000)"
+            },
+            "範疇二::跨團隊疼痛整合照護": {
+                "超音波搭載電磁追蹤影像融合系統": "依計畫編列 ($4,000,000)"
+            },
+            "範疇三::敏捷精準，AI 賦能的智慧醫療": {
+                "AI工程師": "80,000×13.5個月×8人=8,640,000",
+                "勞健保費": "AI工程師 8,162×12×8；專案經理 6,818×12×2",
+                "公提勞工退休金": "AI工程師 4,812×12×8；專案經理 3,180×12×2",
+                "專案經理": "51,810×13.5個月×2人=1,398,870",
+                "講座鐘點費": "外聘講師 2,000×10節；內聘講師 1,000×50節",
+                "國內旅費": "跨院推廣輔導、研討會/展覽差旅費 ($5,000×40人次)",
+                "租金": "1. Microsoft 365帳號授權訂閱\n2. 電子紙資訊設備及管理系統\n3. Palo Alto Networks 端點防護平台\n4. 社交工程資安防護演練\n5. 第一階段智慧醫療機器人續租",
+                "GPU Server": "資料中心級GPU Server 1台 ($13,908,635)",
+                "管理費": "講師鐘點費補充保費及加班費"
+            },
+            "範疇四::中醫社區長照虛證益氣整合照護計畫": {
+                "專任助理": "36,300×13.5個月=490,050",
+                "勞健保費": "學士級助理勞健保費 5,120×12個月=61,440",
+                "公提勞工退休金": "2,178×12個月=26,136",
+                "印刷費": "文宣品、海報印刷、個人健康資料登記本",
+                "講座鐘點費": "外聘每位2,000元，內聘每位1,000元",
+                "九軸感應器": "九軸慣性感測設備 ($10,000×5台=$50,000)"
+            },
+            "範疇四::失智症社區照護": {
+                "研究助理": "36,300×13.5個月=490,050",
+                "勞健保費": "5,120×12個月=61,440",
+                "公提勞工退休金": "2,178×12個月=26,136",
+                "講座鐘點費": "外聘講師 2,000×6場次=12,000",
+                "餐費": "100×2場次×20人次=4,000",
+                "印刷": "計畫相關活動使用",
+                "雜支費": "計畫相關活動使用",
+                "電腦處理費": "計畫相關影音資料使用",
+                "電腦主機": "依計畫需求編列 ($50,000)"
+            },
+            "範疇四::居家醫療整合照護計畫": {
+                "照護協調師": "50,110×13.5個月=676,485",
+                "研究助理": "41,500×13.5個月=560,250",
+                "勞健保費": "照護協調師 6,699×12；研究助理 5,924×12",
+                "公提勞工退休金": "照護協調師 3,036×12；研究助理 2,520×12",
+                "講座鐘點費": "內聘講師 1,000×36節=36,000"
+            },
+            "範疇四::減少直接碳排深度節能": {
+                "租金": "1. 充電站租金 ($133,513×12)\n2. 電動小巴士租金 ($323,548×12)",
+                "維護費": "系統維護費 ($21,000×12)"
+            },
+            "範疇四::週產期高風險產婦線上轉診平台": {
+                "專任助理": "36,300×13.5個月=490,050",
+                "勞健保費": "5,120×12=61,440",
+                "公提勞工退休金": "2,178×12=26,136",
+                "郵電": "合作醫院13家郵資、快遞費",
+                "其他": "合作診所/醫院行政補助 ($1,000×12月×13家=$156,000)"
+            },
+            "範疇四::精實醫療普及計畫": {
+                "講座鐘點費": "外聘 2,000×125節；內聘 1,000×160節",
+                "國內旅費": "嘉義到台北高鐵來回+膳雜費 ($2,560×15次)",
+                "材料費": "專案推動研發商品所需材料費",
+                "文具紙張": "專案推動過程中所需文具"
+            },
+            "範疇四::領航永續醫療-1": {
+                "專案管理師": "51,810×13.5個月=699,435",
+                "勞健保費": "6,818×12個月=81,816",
+                "公提勞工退休金": "3,180×12個月=38,160",
+                "其他": "綠生活館導覽志工等培訓及環境教育場所認證之準備",
+                "AI筆記型電腦": "團隊系統開發測試用筆電 ($51,000)",
+                "平板電腦": "行動派送與調查平板 ($26,000)",
+                "智慧剩食量測系統": "智慧剩食量測站與回饋系統相關設備 ($350,000)"
+            },
+            "範疇四::領航永續醫療-2": {
+                "永續管理師": "51,810×13.5個月=699,435",
+                "永續資料分析師": "51,810×13.5個月=699,435",
+                "勞健保費": "6,818×12個月",
+                "公提勞工退休金": "3,180×12個月",
+                "其他": "1. 永續相關國際標準專班課程 ($650,000)\n2. 英國永續健康照護中心CHS專班 ($400,000)",
+                "網路儲存伺服器": "教材等學習資源備份與共享系統 ($89,000)"
+            },
+            "範疇四::總計畫執行中心": {
+                "專任助理": "36,300×13.5×7人；41,500×13.5×1人",
+                "會計管理師": "41,500×13.5×2人=1,120,500",
+                "勞健保費": "依各級距雇主負擔計列",
+                "公提勞工退休金": "依各級距雇主負擔計列",
+                "文具紙張": "計畫管理、文件彙整及成果資料製作所需耗材",
+                "租金": "影印機租賃費用 ($1,500×12個月)",
+                "管理費": "會計管理師特別休假未休之工資 ($8,400)"
+            },
+            "範疇四::醫品病安合作共贏計畫": {
+                "餐費": "每場次餐費100元，整年度預計100人"
+            }
+        };
+
+        // 116年各範疇子計畫細項核定預算總金額對照表（與 index.html 同步）
+        const subProjectDetailBudgetsMap = {
+            "範疇一::AI 輔助數位病理分析模組": { "專任助理": 496800, "公提勞工退休金": 27504, "勞健保費": 64656, "租金": 1800000, "其他": 600000, "數位教學片管理系統": 300000, "儲存空間雲端擴充既長短期儲存管理模組": 1200000 },
+            "範疇一::建立雲嘉區域數據基礎之人力價值化管理": { "兼任人員": 360000, "維護費": 150000, "講座鐘點費": 8000, "資料蒐集費": 30000 },
+            "範疇一::推動CDSS系統提升醫療人員效率與滿意度": { "專任助理": 490050, "勞健保費": 61440, "公提勞工退休金": 26136, "藥品檢測機": 1500000, "智能化療藥物調配設備INX-Mini PCD": 12600000, "維護費": 2520000 },
+            "範疇一::智慧內視鏡輔助系統導入": { "專任助理": 549315, "勞健保費": 71088, "公提勞工退休金": 30240, "文具紙張": 10000, "印刷": 2000, "電腦處理費": 10000, "維護費": 20000 },
+            "範疇一::雲嘉地區醫療人員心理健康支持計畫": { "專任助理": 648000, "勞健保費": 78936, "公提勞工退休金": 34704, "文具紙張": 10000, "調查訪問費": 80000, "國內旅費": 10000, "臨時人員費": 5160, "講座鐘點費": 40000, "雜支費": 5000, "材料費": 320000, "餐費": 72000, "其他": 395000, "出席費": 2500, "印刷": 4000, "租金": 25000, "不斷電系統(UPS) 2KVA": 30000, "網路攝影機 (Web Camera)": 2500 },
+            "範疇一::導入智能輔助、優化手術作業系統": { "搬運機器人管理系統": 3987000, "UDI進階應用_智能供應中心單支器械/手術盤包追蹤追溯管理系統階段導入_手術盤及非手術包追蹤追溯": 6230000, "搬運機器人": 6558360 },
+            "範疇二::多元人才培育、全方位能力導向醫療學習網絡": { "公提勞工退休金": 132696, "程式設計師": 1398870, "專案經理": 560250, "專任助理": 490050, "勞健保費": 296160, "國外旅費": 840914, "講座鐘點費": 437000, "租金": 3281692, "餐費": 15000, "郵電費": 164280, "資料蒐集費": 20000, "材料費": 50000, "其他": 100000, "電腦": 100000, "筆電": 80000 },
+            "範疇二::跨團隊疼痛整合照護": { "超音波搭載電磁追蹤影像融合系統": 4000000 },
+            "範疇三::敏捷精準，AI 賦能的智慧醫療": { "AI工程師": 8640000, "勞健保費": 947184, "公提勞工退休金": 538272, "專案經理": 1398870, "講座鐘點費": 70000, "國內旅費": 200000, "租金": 11499595, "GPU Server": 13908635, "管理費": 25477 },
+            "範疇四::中醫社區長照虛證益氣整合照護計畫": { "專任助理": 490050, "勞健保費": 61440, "公提勞工退休金": 26136, "印刷費": 38000, "講座鐘點費": 18000, "九軸感應器": 50000 },
+            "範疇四::失智症社區照護": { "研究助理": 490050, "勞健保費": 61440, "公提勞工退休金": 26136, "講座鐘點費": 12000, "餐費": 4000, "印刷": 3000, "雜支費": 2000, "電腦處理費": 5000, "電腦主機": 50000 },
+            "範疇四::居家醫療整合照護計畫": { "照護協調師": 676485, "研究助理": 560250, "勞健保費": 151476, "公提勞工退休金": 66672, "講座鐘點費": 36000 },
+            "範疇四::減少直接碳排深度節能": { "租金": 5484732, "維護費": 252000 },
+            "範疇四::週產期高風險產婦線上轉診平台": { "專任助理": 490050, "勞健保費": 61440, "公提勞工退休金": 26136, "郵電": 13000, "其他": 156000 },
+            "範疇四::精實醫療普及計畫": { "講座鐘點費": 410000, "國內旅費": 38400, "材料費": 150000, "文具紙張": 10000 },
+            "範疇四::領航永續醫療-1": { "專案管理師": 699435, "勞健保費": 81816, "公提勞工退休金": 38160, "其他": 50000, "AI筆記型電腦": 51000, "平板電腦": 26000, "智慧剩食量測系統": 350000 },
+            "範疇四::領航永續醫療-2": { "永續管理師": 699435, "永續資料分析師": 699435, "勞健保費": 163632, "公提勞工退休金": 76320, "其他": 1050000, "網路儲存伺服器": 89000 },
+            "範疇四::總計畫執行中心": { "專任助理": 3990600, "會計管理師": 1120500, "勞健保費": 643344, "公提勞工退休金": 273672, "文具紙張": 20000, "租金": 18000, "管理費": 8400 },
+            "範疇四::醫品病安合作共贏計畫": { "餐費": 15000 }
+        };
+
+        // 依子計畫名稱與細項名稱反查預算金額與支用說明（支援跨範疇流入）
+        function lookupBudgetAndGuideline(subProjectName, detailName, fallbackScope) {
+            if (!subProjectName || !detailName) return { budget: 0, guideline: "" };
+            const directKey = fallbackScope ? `${fallbackScope}::${subProjectName}` : "";
+            if (directKey && subProjectDetailBudgetsMap[directKey]?.[detailName] !== undefined) {
+                return {
+                    budget: Number(subProjectDetailBudgetsMap[directKey][detailName]) || 0,
+                    guideline: subProjectDetailGuidelinesMap[directKey]?.[detailName] || ""
+                };
+            }
+            for (const key of Object.keys(subProjectDetailBudgetsMap)) {
+                if (key.endsWith(`::${subProjectName}`)) {
+                    return {
+                        budget: Number(subProjectDetailBudgetsMap[key]?.[detailName]) || 0,
+                        guideline: subProjectDetailGuidelinesMap[key]?.[detailName] || ""
+                    };
+                }
+            }
+            return { budget: 0, guideline: "（此細項為自訂新增項目，或請依計畫書與經費核銷規範辦理。）" };
+        }
+
+        // 預設簽核人員名單（作為離線或初始備援，載入後會由後端「簽核人員設定」工作表即時覆蓋）
         let approversListCache = [
             { scope: "範疇一", roleType: "子計畫負責人", name: "劉季惠" },
             { scope: "範疇一", roleType: "子計畫負責人", name: "蔡斗元" },
@@ -265,12 +468,10 @@
         ];
 
         function renderReviewerOptions() {
-            const selectedRole = String(reviewRoleSelect.value || "").trim();
-            const isViceConvener = (selectedRole === "各範疇副召集人" || selectedRole.indexOf("副召集人") !== -1);
-
+            const selectedRole = reviewRoleSelect.value;
             const filtered = approversListCache.filter(item => {
                 const rType = String(item.roleType || "").trim();
-                if (isViceConvener) {
+                if (selectedRole === "各範疇副召集人") {
                     return rType === "各範疇副召集人" || rType.indexOf("副召集人") !== -1;
                 }
                 return rType === "子計畫負責人" || rType.indexOf("負責人") !== -1;
@@ -298,281 +499,183 @@
                     reviewSupervisorSelect.appendChild(grp);
                 }
             });
-
-            const others = filtered.filter(i => !addedKeys.has(`${String(i.scope || "").trim()}_${String(i.name || "").trim()}`));
-            if (others.length > 0) {
-                const otherGrp = document.createElement('optgroup');
-                otherGrp.label = "其他簽核人員";
-                others.forEach(person => {
-                    const pName = String(person.name || "").trim();
-                    if (!pName) return;
-                    const opt = document.createElement('option');
-                    opt.value = pName;
-                    opt.textContent = person.scope ? `${pName} (${person.scope})` : pName;
-                    otherGrp.appendChild(opt);
-                });
-                reviewSupervisorSelect.appendChild(otherGrp);
-            }
         }
 
         reviewRoleSelect.addEventListener('change', renderReviewerOptions);
 
-        async function initApproversFromServer() {
-            renderReviewerOptions();
+        async function loadApproversFromServer() {
             try {
                 const res = await fetch(`${SCRIPT_URL}?action=getPublicApprovers&_t=${Date.now()}`);
                 const data = await res.json();
-                if (data.status === "success" && Array.isArray(data.approvers)) {
+                if (data.status === "success" && Array.isArray(data.approvers) && data.approvers.length > 0) {
                     approversListCache = data.approvers;
-                    renderReviewerOptions();
                 }
             } catch (e) {
-                console.warn("載入簽核名單失敗，使用預設名單", e);
-            }
-        }
-
-        initApproversFromServer();
-
-        // 主管登出操作
-        supervisorLogoutBtn.addEventListener('click', () => {
-            reviewRoleSelect.disabled = false;
-            reviewSupervisorSelect.value = "";
-            reviewPinInput.value = "";
-            reviewSupervisorSelect.disabled = false;
-            reviewPinInput.disabled = false;
-            supervisorLoggedInBar.classList.add('hidden');
-            currentSupervisorName.textContent = "";
-            reviewModal.classList.add('hidden');
-            currentActiveRowIndex = null;
-            pendingCasesContainer.innerHTML = `
-                <div class="text-center py-8 text-slate-500 bg-white/60 rounded-2xl border border-purple-100">
-                    <i class="fa-solid fa-inbox text-3xl mb-2.5 text-purple-400"></i>
-                    <p class="text-base font-medium">已登出。請重新選擇簽核身分並輸入對應密碼以查詢待審核案件。</p>
-                </div>
-            `;
-            showCustomMessage("您已成功登出主管審核系統。", "已登出");
-        });
-
-        // ================= 主管自行修改安全密碼模組 =================
-        const openChangePinBtn = document.getElementById('openChangePinBtn');
-        const changePinModal = document.getElementById('changePinModal');
-        const closeChangePinModal = document.getElementById('closeChangePinModal');
-        const cancelChangePinBtn = document.getElementById('cancelChangePinBtn');
-        const saveChangePinBtn = document.getElementById('saveChangePinBtn');
-        const oldPinInput = document.getElementById('oldPinInput');
-        const newPinInput = document.getElementById('newPinInput');
-        const confirmNewPinInput = document.getElementById('confirmNewPinInput');
-        const changePinErrorMsg = document.getElementById('changePinErrorMsg');
-
-        function resetChangePinModal() {
-            oldPinInput.value = "";
-            newPinInput.value = "";
-            confirmNewPinInput.value = "";
-            oldPinInput.type = "password";
-            newPinInput.type = "password";
-            confirmNewPinInput.type = "password";
-            document.querySelectorAll('.toggle-pin-eye i').forEach(icon => {
-                icon.className = "fa-solid fa-eye-slash";
-            });
-            changePinErrorMsg.classList.add('hidden');
-            changePinErrorMsg.textContent = "";
-        }
-
-        // 切換修改密碼視窗中的「顯示 / 隱藏密碼」眼睛圖示
-        document.querySelectorAll('.toggle-pin-eye').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const targetId = btn.getAttribute('data-target');
-                const inputEl = document.getElementById(targetId);
-                const iconEl = btn.querySelector('i');
-                if (!inputEl || !iconEl) return;
-                const isPwd = inputEl.type === 'password';
-                inputEl.type = isPwd ? 'text' : 'password';
-                iconEl.className = isPwd ? 'fa-solid fa-eye text-purple-600' : 'fa-solid fa-eye-slash';
-            });
-        });
-
-        openChangePinBtn.addEventListener('click', () => {
-            resetChangePinModal();
-            changePinModal.classList.remove('hidden');
-        });
-        closeChangePinModal.addEventListener('click', () => changePinModal.classList.add('hidden'));
-        cancelChangePinBtn.addEventListener('click', () => changePinModal.classList.add('hidden'));
-
-        saveChangePinBtn.addEventListener('click', async () => {
-            const supName = reviewSupervisorSelect.value;
-            const supRole = reviewRoleSelect.value;
-            const currentPin = reviewPinInput.value.trim();
-            const oldPin = oldPinInput.value.trim();
-            const newPin = newPinInput.value.trim();
-            const confirmPin = confirmNewPinInput.value.trim();
-
-            if (!oldPin || !newPin || !confirmPin) {
-                changePinErrorMsg.textContent = "請完整填寫原安全密碼、新安全密碼與確認新安全密碼！";
-                changePinErrorMsg.classList.remove('hidden');
-                return;
-            }
-            if (oldPin !== currentPin) {
-                changePinErrorMsg.textContent = "您輸入的「原安全密碼」不正確，請重新確認！";
-                changePinErrorMsg.classList.remove('hidden');
-                return;
-            }
-            if (newPin !== confirmPin) {
-                changePinErrorMsg.textContent = "兩次輸入的「新安全密碼」不一致！";
-                changePinErrorMsg.classList.remove('hidden');
-                return;
-            }
-            if (newPin === oldPin) {
-                changePinErrorMsg.textContent = "新安全密碼不能與原安全密碼相同！";
-                changePinErrorMsg.classList.remove('hidden');
-                return;
-            }
-
-            changePinErrorMsg.classList.add('hidden');
-            saveChangePinBtn.disabled = true;
-            saveChangePinBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 更新中...`;
-
-            try {
-                await fetch(SCRIPT_URL, {
-                    method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        action: "changeApproverPin",
-                        supervisorName: supName,
-                        roleType: supRole,
-                        oldPin: oldPin,
-                        newPin: newPin
-                    })
-                });
-                reviewPinInput.value = newPin;
-                changePinModal.classList.add('hidden');
-                showCustomMessage("您的審核安全密碼已成功修改！下次登入請使用新密碼。", "修改成功");
-            } catch (err) {
-                console.error(err);
-                changePinErrorMsg.textContent = "網路連線錯誤，密碼修改失敗，請稍後再試。";
-                changePinErrorMsg.classList.remove('hidden');
+                console.warn("無法從後端載入簽核名單，使用預設名單", e);
             } finally {
-                saveChangePinBtn.disabled = false;
-                saveChangePinBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> 確認修改`;
+                renderReviewerOptions();
+            }
+        }
+        loadApproversFromServer();
+
+        // 統一事件委派：處理登入密碼與修改安全密碼彈窗的「顯示 / 隱藏」眼睛按鈕
+        document.addEventListener('click', (e) => {
+            const toggleBtn = e.target.closest('#togglePasswordBtn, .toggle-pin-eye');
+            if (!toggleBtn) return;
+            const targetId = toggleBtn.getAttribute('data-target') || 'reviewPinInput';
+            const inputEl = document.getElementById(targetId);
+            const iconEl = toggleBtn.querySelector('i');
+            if (!inputEl) return;
+            const isPwd = inputEl.type === 'password';
+            inputEl.type = isPwd ? 'text' : 'password';
+            if (iconEl) {
+                iconEl.className = isPwd ? 'fa-solid fa-eye text-purple-700' : 'fa-solid fa-eye-slash';
             }
         });
-        // ============================================================
 
-        function escapeAttr(str) {
-            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\r?\n/g, '<br>');
-        }
-
-        fetchPendingBtn.addEventListener('click', async function() {
+        // 驗證主管並載入待審核案件
+        fetchPendingBtn.addEventListener('click', async () => {
             const roleType = reviewRoleSelect.value;
             const supervisor = reviewSupervisorSelect.value;
             const pin = reviewPinInput.value.trim();
 
-            if (!supervisor) {
-                showCustomMessage("請先選擇您的簽核姓名！", "警告");
-                return;
-            }
-            if (!pin) {
-                showCustomMessage("請輸入您的專屬安全密碼！", "警告");
+            if (!supervisor || !pin) {
+                showCustomMessage("請選擇您的姓名並輸入專屬安全密碼！", "欄位提醒");
                 return;
             }
 
-            pendingCasesContainer.innerHTML = `<div class="text-center py-8 text-purple-700 bg-white/60 rounded-2xl border border-purple-100 font-bold"><i class="fa-solid fa-spinner fa-spin text-3xl mb-2.5"></i><p class="text-base">正在驗證密碼並載入待審清單...</p></div>`;
+            pendingCasesContainer.innerHTML = `
+                <div class="text-center py-8 text-purple-700 bg-purple-50/60 rounded-2xl border border-purple-200 font-bold">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl mb-2"></i>
+                    <p>正在驗證身分並載入待審核案件...</p>
+                </div>
+            `;
 
             try {
-                const res = await fetch(`${SCRIPT_URL}?action=getPending&roleType=${encodeURIComponent(roleType)}&supervisor=${encodeURIComponent(supervisor)}&pin=${encodeURIComponent(pin)}`);
+                const res = await fetch(`${SCRIPT_URL}?action=getPending&supervisor=${encodeURIComponent(supervisor)}&roleType=${encodeURIComponent(roleType)}&pin=${encodeURIComponent(pin)}&_t=${Date.now()}`);
                 const data = await res.json();
 
                 if (data.status === "success") {
-                    // 驗證成功，顯示登入狀態與登出按鈕，並鎖定身分切換避免誤操作
                     currentSupervisorName.textContent = `${supervisor} (${roleType})`;
                     supervisorLoggedInBar.classList.remove('hidden');
-                    reviewRoleSelect.disabled = true;
-                    reviewSupervisorSelect.disabled = true;
-                    reviewPinInput.disabled = true;
 
-                    const cases = data.cases || [];
+                    const cases = Array.isArray(data.cases) ? data.cases : [];
                     if (cases.length === 0) {
                         pendingCasesContainer.innerHTML = `
-                            <div class="text-center py-8 text-slate-600 bg-white/70 rounded-2xl border border-purple-100 p-5">
-                                <i class="fa-solid fa-circle-check text-3xl mb-2.5 text-emerald-500"></i>
-                                <p class="text-base font-bold text-slate-800">密碼驗證成功！目前沒有屬於「${supervisor} (${roleType})」的待審核案件。</p>
+                            <div class="text-center py-10 text-emerald-800 bg-emerald-50/80 rounded-2xl border border-emerald-200 font-bold">
+                                <i class="fa-solid fa-circle-check text-3xl mb-2 text-emerald-600"></i>
+                                <p>目前沒有需要您審核的待處理案件！</p>
                             </div>
                         `;
                         return;
                     }
 
-                    let html = `<div class="p-3.5 bg-emerald-50 text-emerald-900 text-base font-bold rounded-2xl border border-emerald-300 mb-3 flex items-center gap-2"><i class="fa-solid fa-shield-check text-emerald-600 text-lg"></i> 密碼驗證成功！目前顯示屬於「${supervisor} (${roleType})」的待審核案件：</div>`;
-                    cases.forEach(item => {
+                    let html = '';
+                    cases.forEach(c => {
+                        const fInfo = lookupBudgetAndGuideline(c.fromSubProject, c.fromDetail, c.fromCategoryScope);
+                        const tInfo = lookupBudgetAndGuideline(c.toSubProject, c.toDetail, c.fromCategoryScope);
+                        const fAmt = Number(c.fromAmount) || 0;
+                        const tAmt = Number(c.toAmount) || 0;
+                        const fRemain = fInfo.budget - fAmt;
+                        const tAfter = tInfo.budget + tAmt;
+
+                        const esc = (s) => String(s || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, ' ');
                         html += `
-                            <div class="bg-white p-5 rounded-3xl border border-purple-200 shadow-md flex flex-col justify-between items-start gap-4">
-                                <div class="space-y-3 w-full">
-                                    <div class="flex items-center gap-2.5 flex-wrap">
-                                        <span class="px-2.5 py-0.5 bg-purple-100 text-purple-900 text-sm font-extrabold rounded-lg">列次 #${item.rowIndex}</span>
-                                        <span class="text-sm font-medium text-slate-500">${item.timestamp}</span>
-                                        <span class="px-2.5 py-0.5 bg-amber-100 text-amber-900 text-sm font-bold rounded-lg">${item.status}</span>
-                                        <span class="text-sm font-bold text-indigo-800 bg-indigo-50 px-2.5 py-0.5 rounded-lg border border-indigo-100">申請人：${item.applicantName}</span>
+                            <div class="bg-white rounded-2xl p-5 border border-purple-200 shadow-md space-y-3">
+                                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-purple-100 pb-2.5">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="px-2.5 py-1 bg-purple-100 text-purple-900 text-xs font-extrabold rounded-lg">#${c.rowIndex}</span>
+                                        <span class="px-2.5 py-1 bg-amber-100 text-amber-900 text-xs font-bold rounded-lg">${c.status}</span>
+                                        <span class="text-xs text-slate-500 font-medium">${c.timestamp}</span>
                                     </div>
-                                    ${item.workflowStr ? `<div class="text-xs sm:text-sm font-bold text-indigo-900 bg-indigo-50/70 px-3 py-1.5 rounded-xl border border-indigo-200"><i class="fa-solid fa-route mr-1.5 text-indigo-600"></i>簽核流程：${item.workflowStr}</div>` : ''}
-                                    ${item.previousComment ? `<div class="text-xs sm:text-sm font-bold text-emerald-900 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200"><i class="fa-solid fa-comment-dots mr-1.5 text-emerald-600"></i>前關審核紀錄：${item.previousComment}</div>` : ''}
-                                    
-                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5 bg-purple-50/70 p-4 rounded-2xl border border-purple-200 text-sm sm:text-base">
-                                        <div class="space-y-1.5">
-                                            <span class="font-bold text-rose-800 text-base flex items-center gap-1.5"><i class="fa-solid fa-circle-minus text-rose-600"></i> 經費流出：</span>
-                                            <p class="text-rose-950 font-bold bg-rose-100/80 p-2 rounded-xl text-sm">流出子計畫：${item.fromSubProject || '未記錄'}</p>
-                                            <p class="text-slate-800 font-medium text-sm"><strong>${item.fromSource}</strong> | ${item.fromCategory} - ${item.fromItem}</p>
-                                            <p class="text-rose-950 bg-rose-100 p-2 rounded-xl border border-rose-200 text-sm">流出細項名稱：<strong class="text-rose-950">${item.fromDetail || '無'}</strong></p>
-                                            <p class="font-extrabold text-rose-700 text-base">金額：$${Number(item.fromAmount).toLocaleString()}</p>
-                                        </div>
-                                        <div class="space-y-1.5 border-t md:border-t-0 md:border-l border-purple-200 pt-3 md:pt-0 md:pl-3.5">
-                                            <span class="font-bold text-emerald-800 text-base flex items-center gap-1.5"><i class="fa-solid fa-circle-plus text-emerald-600"></i> 經費流入：</span>
-                                            <p class="text-emerald-950 font-bold bg-emerald-100/80 p-2 rounded-xl text-sm">流入子計畫：${item.toSubProject || '未記錄'}</p>
-                                            <p class="text-slate-800 font-medium text-sm"><strong>${item.toSource}</strong> | ${item.toCategory} - ${item.toItem}</p>
-                                            <p class="text-emerald-950 bg-emerald-100 p-2 rounded-xl border border-emerald-200 text-sm">流入細項名稱：<strong class="text-emerald-950">${item.toDetail || '無'}</strong></p>
-                                            <p class="font-extrabold text-emerald-700 text-base">金額：$${Number(item.toAmount).toLocaleString()}</p>
-                                        </div>
+                                    <div class="text-sm font-bold text-slate-800">申請人：<span class="text-purple-800">${c.applicantName}</span></div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
+                                    <div class="bg-rose-50/70 p-3 rounded-xl border border-rose-200 space-y-1">
+                                        <div class="font-extrabold text-rose-900">1. 經費流出項目</div>
+                                        <div class="text-xs text-slate-700">${c.fromCategoryScope} / ${c.fromSubProject}</div>
+                                        <div class="text-xs font-bold text-rose-950">${c.fromSource} | ${c.fromCategory} - ${c.fromItem} / ${c.fromDetail}</div>
+                                        <div class="text-xs font-bold">原預算：$${fInfo.budget.toLocaleString()} ｜ <span class="text-rose-700">流出：$${fAmt.toLocaleString()}</span> ｜ 剩餘：$${fRemain.toLocaleString()}</div>
                                     </div>
-                                    <div class="bg-purple-50 p-3.5 rounded-2xl border border-purple-200 space-y-1.5">
-                                        <p class="text-sm sm:text-base text-slate-800 font-bold"><strong>變更類型：</strong> <span class="text-purple-900">${item.reasonType || '未指定'}</span></p>
-                                        <p class="text-sm sm:text-base text-slate-800 font-medium leading-relaxed"><strong>變更理由與效益：</strong> <span class="bg-white p-2.5 rounded-xl block mt-1 border border-purple-200 font-normal text-sm">${item.reason}</span></p>
+                                    <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-200 space-y-1">
+                                        <div class="font-extrabold text-emerald-900">2. 流用至經費項目（流入）</div>
+                                        <div class="text-xs text-slate-700">${c.toSubProject}</div>
+                                        <div class="text-xs font-bold text-emerald-950">${c.toSource} | ${c.toCategory} - ${c.toItem} / ${c.toDetail}</div>
+                                        <div class="text-xs font-bold">原預算：$${tInfo.budget.toLocaleString()} ｜ <span class="text-emerald-700">流入：$${tAmt.toLocaleString()}</span> ｜ 總額：$${tAfter.toLocaleString()}</div>
                                     </div>
                                 </div>
-                                <button type="button" onclick="openReviewModal(${item.rowIndex}, '${escapeAttr(item.applicantName)}', '${escapeAttr(item.reasonType)}', '${escapeAttr(item.reason)}', '${escapeAttr(item.fromSubProject)}', '${escapeAttr(item.fromSource)}', '${escapeAttr(item.fromCategory)}', '${escapeAttr(item.fromItem)}', '${escapeAttr(item.fromDetail)}', '${item.fromAmount}', '${escapeAttr(item.toSubProject)}', '${escapeAttr(item.toSource)}', '${escapeAttr(item.toCategory)}', '${escapeAttr(item.toItem)}', '${escapeAttr(item.toDetail)}', '${item.toAmount}')" class="w-full sm:w-auto bg-purple-700 hover:bg-purple-800 text-white font-bold py-2.5 px-5 rounded-xl text-base shadow-md transition flex items-center justify-center gap-2 whitespace-nowrap cursor-pointer self-end">
-                                    <i class="fa-solid fa-pen-nib text-base"></i> 進行審核
-                                </button>
+                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                    <div class="text-xs sm:text-sm text-slate-700"><strong>變更類型：</strong>${c.reasonType || '未指定'}</div>
+                                    <button type="button" onclick="openReviewModal(${c.rowIndex}, '${esc(c.applicantName)}', '${esc(c.reasonType)}', '${esc(c.reason)}', '${esc(c.fromCategoryScope)}', '${esc(c.fromSubProject)}', '${esc(c.fromSource)}', '${esc(c.fromCategory)}', '${esc(c.fromItem)}', '${esc(c.fromDetail)}', ${fAmt}, '${esc(c.toSubProject)}', '${esc(c.toSource)}', '${esc(c.toCategory)}', '${esc(c.toItem)}', '${esc(c.toDetail)}', ${tAmt})" class="bg-purple-700 hover:bg-purple-800 text-white text-sm font-bold py-2 px-4 rounded-xl shadow cursor-pointer flex items-center gap-1.5">
+                                        <i class="fa-solid fa-pen-to-square"></i> 覆核 / 審核此案
+                                    </button>
+                                </div>
                             </div>
                         `;
                     });
                     pendingCasesContainer.innerHTML = html;
                 } else {
-                    pendingCasesContainer.innerHTML = `<div class="p-4 text-rose-800 text-base bg-rose-100 rounded-2xl border border-rose-300 font-bold"><i class="fa-solid fa-circle-xmark text-rose-600"></i> 驗證失敗：${data.message}</div>`;
+                    pendingCasesContainer.innerHTML = `
+                        <div class="text-center py-8 text-rose-700 bg-rose-50 rounded-2xl border border-rose-200 p-5 font-bold">
+                            <i class="fa-solid fa-circle-xmark text-3xl mb-2 text-rose-600"></i>
+                            <p>${data.message || "密碼驗證失敗，請重新確認！"}</p>
+                        </div>
+                    `;
                 }
             } catch (err) {
                 console.error(err);
-                pendingCasesContainer.innerHTML = `<div class="p-4 text-rose-800 text-base bg-rose-100 rounded-2xl font-bold">連線錯誤，無法載入清單。</div>`;
+                pendingCasesContainer.innerHTML = `
+                    <div class="text-center py-8 text-rose-700 bg-rose-50 rounded-2xl border border-rose-200 p-5 font-bold">
+                        <i class="fa-solid fa-triangle-exclamation text-3xl mb-2 text-rose-600"></i>
+                        <p>連線失敗，請稍後再試。</p>
+                    </div>
+                `;
             }
         });
 
-        window.openReviewModal = function(rowIndex, applicant, reasonType, reason, fSubProj, fSource, fCat, fItem, fDetail, fromAmt, tSubProj, tSource, tCat, tItem, tDetail, toAmt) {
+        window.openReviewModal = function(rowIndex, applicant, reasonType, reason, fScope, fSubProj, fSource, fCat, fItem, fDetail, fromAmt, tSubProj, tSource, tCat, tItem, tDetail, toAmt) {
             currentActiveRowIndex = rowIndex;
+            const fInfo = lookupBudgetAndGuideline(fSubProj, fDetail, fScope);
+            const tInfo = lookupBudgetAndGuideline(tSubProj, tDetail, fScope);
+            const fAmtNum = Number(fromAmt) || 0;
+            const tAmtNum = Number(toAmt) || 0;
+            const fRemain = fInfo.budget - fAmtNum;
+            const tAfter = tInfo.budget + tAmtNum;
+
             reviewModalDetails.innerHTML = `
                 <div class="grid grid-cols-2 gap-2.5 pb-2.5 border-b border-purple-200 font-bold text-sm sm:text-base">
                     <div><strong>列次：</strong> #${rowIndex}</div>
                     <div><strong>申請人：</strong> ${applicant}</div>
                 </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 py-1">
-                    <div class="bg-rose-50 p-3.5 rounded-2xl border border-rose-200 space-y-1.5">
-                        <span class="font-extrabold text-rose-900 text-sm sm:text-base flex items-center gap-1.5"><i class="fa-solid fa-circle-minus text-rose-600"></i> 流出項目：</span>
-                        <div class="text-xs sm:text-sm bg-rose-100/90 p-2 rounded-lg font-bold text-rose-950">流出子計畫：${fSubProj || '未記錄'}</div>
-                        <div class="text-xs sm:text-sm text-slate-800 font-medium"><strong>${fSource}</strong> | ${fCat} - ${fItem}</div>
-                        <div class="text-xs sm:text-sm bg-rose-100 p-2 rounded-lg border border-rose-200 text-rose-950 font-bold">細項名稱：${fDetail || '無'}</div>
-                        <div class="font-extrabold text-rose-700 text-base pt-0.5">金額：$${Number(fromAmt).toLocaleString()}</div>
+                <div class="space-y-3 py-1">
+                    <!-- 經費流出項目 -->
+                    <div class="bg-rose-50/80 p-3.5 rounded-2xl border border-rose-200 space-y-2">
+                        <span class="font-extrabold text-rose-900 text-sm sm:text-base flex items-center gap-1.5"><i class="fa-solid fa-circle-minus text-rose-600"></i> 1. 經費流出項目</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs sm:text-sm">
+                            <div class="bg-white p-2 rounded-lg border border-rose-200"><span class="font-bold text-rose-800">流出範疇：</span>${fScope || '未記錄'}</div>
+                            <div class="bg-white p-2 rounded-lg border border-rose-200"><span class="font-bold text-rose-800">流出子計畫：</span>${fSubProj || '未記錄'}</div>
+                        </div>
+                        <div class="text-xs sm:text-sm bg-white p-2 rounded-lg border border-rose-200"><strong>${fSource}</strong> | ${fCat} - ${fItem}</div>
+                        <div class="text-xs sm:text-sm bg-rose-100 p-2 rounded-lg border border-rose-200 text-rose-950 font-bold">流出細項名稱：${fDetail || '無'}</div>
+                        <div class="p-2.5 rounded-xl bg-rose-100/70 border border-rose-300 text-xs font-bold grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                            <div>原預算：$${fInfo.budget.toLocaleString()}</div>
+                            <div class="text-rose-700">流出金額：$${fAmtNum.toLocaleString()}</div>
+                            <div class="${fRemain < 0 ? 'text-rose-600' : 'text-slate-900'}">剩餘預算：$${fRemain.toLocaleString()}</div>
+                        </div>
+                        ${fInfo.guideline ? `<div class="text-xs bg-white p-2.5 rounded-lg border border-rose-200 text-slate-700 whitespace-pre-line"><strong class="text-rose-800">支用說明或編列基準：</strong><br>${fInfo.guideline}</div>` : ''}
                     </div>
-                    <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200 space-y-1.5">
-                        <span class="font-extrabold text-emerald-900 text-sm sm:text-base flex items-center gap-1.5"><i class="fa-solid fa-circle-plus text-emerald-600"></i> 流入項目：</span>
-                        <div class="text-xs sm:text-sm bg-emerald-100/90 p-2 rounded-lg font-bold text-emerald-950">流入子計畫：${tSubProj || '未記錄'}</div>
-                        <div class="text-xs sm:text-sm text-slate-800 font-medium"><strong>${tSource}</strong> | ${tCat} - ${tItem}</div>
-                        <div class="text-xs sm:text-sm bg-emerald-100 p-2 rounded-lg border border-emerald-200 text-emerald-950 font-bold">細項名稱：${tDetail || '無'}</div>
-                        <div class="font-extrabold text-emerald-700 text-base pt-0.5">金額：$${Number(toAmt).toLocaleString()}</div>
+                    <!-- 流用至經費項目（流入） -->
+                    <div class="bg-emerald-50/80 p-3.5 rounded-2xl border border-emerald-200 space-y-2">
+                        <span class="font-extrabold text-emerald-900 text-sm sm:text-base flex items-center gap-1.5"><i class="fa-solid fa-circle-plus text-emerald-600"></i> 2. 流用至經費項目（流入）</span>
+                        <div class="text-xs sm:text-sm bg-white p-2 rounded-lg border border-emerald-200"><span class="font-bold text-emerald-800">流入子計畫：</span>${tSubProj || '未記錄'}</div>
+                        <div class="text-xs sm:text-sm bg-white p-2 rounded-lg border border-emerald-200"><strong>${tSource}</strong> | ${tCat} - ${tItem}</div>
+                        <div class="text-xs sm:text-sm bg-emerald-100 p-2 rounded-lg border border-emerald-200 text-emerald-950 font-bold">流入細項名稱：${tDetail || '無'}</div>
+                        <div class="p-2.5 rounded-xl bg-emerald-100/70 border border-emerald-300 text-xs font-bold grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+                            <div>原預算：$${tInfo.budget.toLocaleString()}</div>
+                            <div class="text-emerald-700">流入金額：$${tAmtNum.toLocaleString()}</div>
+                            <div class="text-emerald-700">流入後總額：$${tAfter.toLocaleString()}</div>
+                        </div>
+                        ${tInfo.guideline ? `<div class="text-xs bg-white p-2.5 rounded-lg border border-emerald-200 text-slate-700 whitespace-pre-line"><strong class="text-emerald-800">支用說明或編列基準：</strong><br>${tInfo.guideline}</div>` : ''}
                     </div>
                 </div>
                 <div class="pt-1.5 space-y-1.5 text-sm sm:text-base">
