@@ -173,6 +173,14 @@
                         <select id="fromDetail" required class="w-full rounded-xl border border-rose-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-rose-500">
                             <option value="">請先選擇項目名稱...</option>
                         </select>
+                        <!-- 流出細項預算總金額與扣減試算 -->
+                        <div id="fromBudgetCalcBox" class="hidden mt-2.5 p-3.5 rounded-xl bg-rose-100/70 border border-rose-300 text-sm text-rose-950 shadow-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-bold">
+                                <div><i class="fa-solid fa-wallet mr-1 text-rose-700"></i>原預算總金額：<span id="fromBudgetTotalText" class="font-extrabold text-slate-900">$0</span></div>
+                                <div><i class="fa-solid fa-minus mr-1 text-rose-600"></i>本次流出金額：<span id="fromBudgetDeltaText" class="font-extrabold text-rose-700">$0</span></div>
+                                <div><i class="fa-solid fa-calculator mr-1 text-rose-700"></i>流出後剩餘預算：<span id="fromBudgetAfterText" class="font-extrabold text-slate-900">$0</span></div>
+                            </div>
+                        </div>
                         <div id="fromGuidelineBox" class="hidden mt-2.5 p-3.5 rounded-xl bg-white border border-rose-200 text-sm text-slate-700 leading-relaxed shadow-xs">
                             <div class="font-bold text-rose-800 mb-1"><i class="fa-solid fa-circle-info mr-1"></i>支用說明或編列基準：</div>
                             <div id="fromGuidelineText" class="whitespace-pre-line"></div>
@@ -240,6 +248,14 @@
                                 <i class="fa-solid fa-plus"></i> 新增細項名稱
                             </button>
                         </div>
+                        <!-- 流入細項預算總金額與增加試算 -->
+                        <div id="toBudgetCalcBox" class="hidden mt-2 p-3.5 rounded-xl bg-emerald-100/70 border border-emerald-300 text-sm text-emerald-950 shadow-xs">
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 font-bold">
+                                <div><i class="fa-solid fa-wallet mr-1 text-emerald-700"></i>原預算總金額：<span id="toBudgetTotalText" class="font-extrabold text-slate-900">$0</span></div>
+                                <div><i class="fa-solid fa-plus mr-1 text-emerald-600"></i>本次流入金額：<span id="toBudgetDeltaText" class="font-extrabold text-emerald-700">$0</span></div>
+                                <div><i class="fa-solid fa-calculator mr-1 text-emerald-700"></i>流入後預算總額：<span id="toBudgetAfterText" class="font-extrabold text-slate-900">$0</span></div>
+                            </div>
+                        </div>
                         <div id="toGuidelineBox" class="hidden mt-2 p-3.5 rounded-xl bg-white border border-emerald-200 text-sm text-slate-700 leading-relaxed shadow-xs">
                             <div class="font-bold text-emerald-800 mb-1"><i class="fa-solid fa-circle-info mr-1"></i>支用說明或編列基準：</div>
                             <div id="toGuidelineText" class="whitespace-pre-line"></div>
@@ -257,11 +273,9 @@
                         <div>
                             <label class="block text-sm font-bold text-indigo-950 mb-1.5">變更類型 <span class="text-rose-500">*</span></label>
                             <select id="reasonType" required class="w-full rounded-xl border border-indigo-300 bg-white p-2.5 text-base font-medium focus:ring-2 focus:ring-indigo-500">
-                                <option value="業務調整流用">業務調整流用</option>
-                                <option value="項目間經費調整">項目間經費調整</option>
-                                <option value="新增細項支用">新增細項支用</option>
+                                <option value="政策性變更">政策性變更</option>
+                                <option value="單位自行變更">單位自行變更</option>
                                 <option value="需報部變更">需報部變更</option>
-                                <option value="其他">其他</option>
                             </select>
                         </div>
                         <div>
@@ -547,7 +561,7 @@
                         "管理費": ["管理費"]
                     },
                     "資本門": {
-                        "設備費": ["智慧醫療AI運算及終端設備"]
+                        "設備費": ["GPU Server"]
                     }
                 }
             },
@@ -731,7 +745,7 @@
                 "講座鐘點費": "外聘講師 2,000×10節；內聘講師 1,000×50節",
                 "國內旅費": "跨院推廣輔導、研討會/展覽差旅費 ($5,000×40人次)",
                 "租金": "1. Microsoft 365帳號授權訂閱\n2. 電子紙資訊設備及管理系統\n3. Palo Alto Networks 端點防護平台\n4. 社交工程資安防護演練\n5. 第一階段智慧醫療機器人續租",
-                "智慧醫療AI運算及終端設備": "供AI運算、模型訓練與部署、臨床應用及行動醫療所需之運算、儲存及各類終端資訊設備",
+                "GPU Server": "資料中心級GPU Server 1台 ($13,908,635)",
                 "管理費": "講師鐘點費補充保費及加班費"
             },
             "範疇四::中醫社區長照虛證益氣整合照護計畫": {
@@ -805,6 +819,169 @@
             },
             "範疇四::醫品病安合作共贏計畫": {
                 "餐費": "每場次餐費100元，整年度預計100人"
+            }
+        };
+
+        // 116年各範疇子計畫細項核定預算總金額對照表（同細項多筆編列已自動加總）
+        const subProjectDetailBudgetsMap = {
+            "範疇一::AI 輔助數位病理分析模組": {
+                "專任助理": 496800,
+                "公提勞工退休金": 27504,
+                "勞健保費": 64656,
+                "租金": 1800000,
+                "其他": 600000,
+                "數位教學片管理系統": 300000,
+                "儲存空間雲端擴充既長短期儲存管理模組": 1200000
+            },
+            "範疇一::建立雲嘉區域數據基礎之人力價值化管理": {
+                "兼任人員": 360000,
+                "維護費": 150000,
+                "講座鐘點費": 8000,
+                "資料蒐集費": 30000
+            },
+            "範疇一::推動CDSS系統提升醫療人員效率與滿意度": {
+                "專任助理": 490050,
+                "勞健保費": 61440,
+                "公提勞工退休金": 26136,
+                "藥品檢測機": 1500000,
+                "智能化療藥物調配設備INX-Mini PCD": 12600000,
+                "維護費": 2520000
+            },
+            "範疇一::智慧內視鏡輔助系統導入": {
+                "專任助理": 549315,
+                "勞健保費": 71088,
+                "公提勞工退休金": 30240,
+                "文具紙張": 10000,
+                "印刷": 2000,
+                "電腦處理費": 10000,
+                "維護費": 20000
+            },
+            "範疇一::雲嘉地區醫療人員心理健康支持計畫": {
+                "專任助理": 648000,
+                "勞健保費": 78936,
+                "公提勞工退休金": 34704,
+                "文具紙張": 10000,
+                "調查訪問費": 80000,
+                "國內旅費": 10000,
+                "臨時人員費": 5160,
+                "講座鐘點費": 40000,
+                "雜支費": 5000,
+                "材料費": 320000,
+                "餐費": 72000,
+                "其他": 395000,
+                "出席費": 2500,
+                "印刷": 4000,
+                "租金": 25000,
+                "不斷電系統(UPS) 2KVA": 30000,
+                "網路攝影機 (Web Camera)": 2500
+            },
+            "範疇一::導入智能輔助、優化手術作業系統": {
+                "搬運機器人管理系統": 3987000,
+                "UDI進階應用_智能供應中心單支器械/手術盤包追蹤追溯管理系統階段導入_手術盤及非手術包追蹤追溯": 6230000,
+                "搬運機器人": 6558360
+            },
+            "範疇二::多元人才培育、全方位能力導向醫療學習網絡": {
+                "公提勞工退休金": 132696,
+                "程式設計師": 1398870,
+                "專案經理": 560250,
+                "專任助理": 490050,
+                "勞健保費": 296160,
+                "國外旅費": 840914,
+                "講座鐘點費": 437000,
+                "租金": 3281692,
+                "餐費": 15000,
+                "郵電費": 164280,
+                "資料蒐集費": 20000,
+                "材料費": 50000,
+                "其他": 100000,
+                "電腦": 100000,
+                "筆電": 80000
+            },
+            "範疇二::跨團隊疼痛整合照護": {
+                "超音波搭載電磁追蹤影像融合系統": 4000000
+            },
+            "範疇三::敏捷精準，AI 賦能的智慧醫療": {
+                "AI工程師": 8640000,
+                "勞健保費": 947184,
+                "公提勞工退休金": 538272,
+                "專案經理": 1398870,
+                "講座鐘點費": 70000,
+                "國內旅費": 200000,
+                "租金": 11499595,
+                "GPU Server": 13908635,
+                "管理費": 25477
+            },
+            "範疇四::中醫社區長照虛證益氣整合照護計畫": {
+                "專任助理": 490050,
+                "勞健保費": 61440,
+                "公提勞工退休金": 26136,
+                "印刷費": 38000,
+                "講座鐘點費": 18000,
+                "九軸感應器": 50000
+            },
+            "範疇四::失智症社區照護": {
+                "研究助理": 490050,
+                "勞健保費": 61440,
+                "公提勞工退休金": 26136,
+                "講座鐘點費": 12000,
+                "餐費": 4000,
+                "印刷": 3000,
+                "雜支費": 2000,
+                "電腦處理費": 5000,
+                "電腦主機": 50000
+            },
+            "範疇四::居家醫療整合照護計畫": {
+                "照護協調師": 676485,
+                "研究助理": 560250,
+                "勞健保費": 151476,
+                "公提勞工退休金": 66672,
+                "講座鐘點費": 36000
+            },
+            "範疇四::減少直接碳排深度節能": {
+                "租金": 5484732,
+                "維護費": 252000
+            },
+            "範疇四::週產期高風險產婦線上轉診平台": {
+                "專任助理": 490050,
+                "勞健保費": 61440,
+                "公提勞工退休金": 26136,
+                "郵電": 13000,
+                "其他": 156000
+            },
+            "範疇四::精實醫療普及計畫": {
+                "講座鐘點費": 410000,
+                "國內旅費": 38400,
+                "材料費": 150000,
+                "文具紙張": 10000
+            },
+            "範疇四::領航永續醫療-1": {
+                "專案管理師": 699435,
+                "勞健保費": 81816,
+                "公提勞工退休金": 38160,
+                "其他": 50000,
+                "AI筆記型電腦": 51000,
+                "平板電腦": 26000,
+                "智慧剩食量測系統": 350000
+            },
+            "範疇四::領航永續醫療-2": {
+                "永續管理師": 699435,
+                "永續資料分析師": 699435,
+                "勞健保費": 163632,
+                "公提勞工退休金": 76320,
+                "其他": 1050000,
+                "網路儲存伺服器": 89000
+            },
+            "範疇四::總計畫執行中心": {
+                "專任助理": 3990600,
+                "會計管理師": 1120500,
+                "勞健保費": 643344,
+                "公提勞工退休金": 273672,
+                "文具紙張": 20000,
+                "租金": 18000,
+                "管理費": 8400
+            },
+            "範疇四::醫品病安合作共贏計畫": {
+                "餐費": 15000
             }
         };
 
@@ -899,6 +1076,10 @@
         const fromAmount = document.getElementById('fromAmount');
         const fromGuidelineBox = document.getElementById('fromGuidelineBox');
         const fromGuidelineText = document.getElementById('fromGuidelineText');
+        const fromBudgetCalcBox = document.getElementById('fromBudgetCalcBox');
+        const fromBudgetTotalText = document.getElementById('fromBudgetTotalText');
+        const fromBudgetDeltaText = document.getElementById('fromBudgetDeltaText');
+        const fromBudgetAfterText = document.getElementById('fromBudgetAfterText');
 
         const toScopeSelect = document.getElementById('toScopeSelect');
         const toSubProjectSelect = document.getElementById('toSubProjectSelect');
@@ -909,6 +1090,10 @@
         const toAmount = document.getElementById('toAmount');
         const toGuidelineBox = document.getElementById('toGuidelineBox');
         const toGuidelineText = document.getElementById('toGuidelineText');
+        const toBudgetCalcBox = document.getElementById('toBudgetCalcBox');
+        const toBudgetTotalText = document.getElementById('toBudgetTotalText');
+        const toBudgetDeltaText = document.getElementById('toBudgetDeltaText');
+        const toBudgetAfterText = document.getElementById('toBudgetAfterText');
         const customToDetailInput = document.getElementById('customToDetailInput');
         const addCustomToDetailBtn = document.getElementById('addCustomToDetailBtn');
 
@@ -1159,6 +1344,7 @@
             itemEl.innerHTML = `<option value="">請先選擇門別...</option>`;
             detEl.innerHTML = `<option value="">請先選擇項目名稱...</option>`;
             gBox.classList.add('hidden');
+            (prefix === 'from' ? fromBudgetCalcBox : toBudgetCalcBox).classList.add('hidden');
         }
 
         function updateSubProjectsByPrefix(prefix) {
@@ -1306,11 +1492,44 @@
 
             if (!detVal) {
                 gBox.classList.add('hidden');
+                updateBudgetCalculation(prefix);
                 return;
             }
             const guide = subProjectDetailGuidelinesMap[key]?.[detVal] || "（此細項為自訂新增項目，或請依計畫書與經費核銷規範辦理。）";
             gText.textContent = guide;
             gBox.classList.remove('hidden');
+            updateBudgetCalculation(prefix);
+        }
+
+        // 即時計算流出（扣減）或流入（增加）後的預算金額
+        function updateBudgetCalculation(prefix) {
+            const key = getSubProjKey(prefix);
+            const detVal = (prefix === 'from' ? fromDetail : toDetail).value;
+            const amtVal = Number((prefix === 'from' ? fromAmount : toAmount).value) || 0;
+            const box = prefix === 'from' ? fromBudgetCalcBox : toBudgetCalcBox;
+            const totalEl = prefix === 'from' ? fromBudgetTotalText : toBudgetTotalText;
+            const deltaEl = prefix === 'from' ? fromBudgetDeltaText : toBudgetDeltaText;
+            const afterEl = prefix === 'from' ? fromBudgetAfterText : toBudgetAfterText;
+
+            if (!detVal) {
+                box.classList.add('hidden');
+                return;
+            }
+
+            const baseBudget = Number(subProjectDetailBudgetsMap[key]?.[detVal] || 0);
+            totalEl.textContent = `$${baseBudget.toLocaleString()}`;
+            deltaEl.textContent = `$${amtVal.toLocaleString()}`;
+
+            if (prefix === 'from') {
+                const remain = baseBudget - amtVal;
+                afterEl.textContent = `$${remain.toLocaleString()}${remain < 0 ? ' (超過預算!)' : ''}`;
+                afterEl.className = remain < 0 ? "font-extrabold text-rose-600" : "font-extrabold text-slate-900";
+            } else {
+                const after = baseBudget + amtVal;
+                afterEl.textContent = `$${after.toLocaleString()}`;
+                afterEl.className = "font-extrabold text-emerald-700";
+            }
+            box.classList.remove('hidden');
         }
 
         fromScopeSelect.addEventListener('change', () => {
@@ -1323,7 +1542,7 @@
         fromCategory.addEventListener('change', () => { populateItems('from'); checkBudgetCompliance(); });
         fromItem.addEventListener('change', () => { populateDetails('from'); checkBudgetCompliance(); });
         fromDetail.addEventListener('change', () => showGuideline('from'));
-        fromAmount.addEventListener('input', checkBudgetCompliance);
+        fromAmount.addEventListener('input', () => { updateBudgetCalculation('from'); checkBudgetCompliance(); });
 
         toScopeSelect.addEventListener('change', () => { updateSubProjectsByPrefix('to'); checkBudgetCompliance(); });
         toSubProjectSelect.addEventListener('change', () => { populateSources('to'); checkBudgetCompliance(); });
@@ -1331,7 +1550,7 @@
         toCategory.addEventListener('change', () => { populateItems('to'); checkBudgetCompliance(); });
         toItem.addEventListener('change', () => { populateDetails('to'); checkBudgetCompliance(); });
         toDetail.addEventListener('change', () => showGuideline('to'));
-        toAmount.addEventListener('input', checkBudgetCompliance);
+        toAmount.addEventListener('input', () => { updateBudgetCalculation('to'); checkBudgetCompliance(); });
         document.getElementById('reasonType').addEventListener('change', checkBudgetCompliance);
 
         // 新增自訂細項名稱（流入）
