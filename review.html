@@ -76,7 +76,7 @@
                                 </button>
                             </div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div id="supervisorLoginFields" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                             <div>
                                 <label class="block text-sm font-bold text-purple-950 mb-1.5">1. 選擇簽核角色 <span class="text-purple-600">*</span></label>
                                 <select id="reviewRoleSelect" class="w-full rounded-xl border border-purple-300 bg-white p-2.5 text-base text-slate-800 focus:ring-2 focus:ring-purple-500 font-medium">
@@ -231,6 +231,7 @@
         const supervisorLoggedInBar = document.getElementById('supervisorLoggedInBar');
         const currentSupervisorName = document.getElementById('currentSupervisorName');
         const supervisorLogoutBtn = document.getElementById('supervisorLogoutBtn');
+        const supervisorLoginFields = document.getElementById('supervisorLoginFields');
 
         let currentActiveRowIndex = null;
 
@@ -563,6 +564,7 @@
                 if (data.status === "success") {
                     currentSupervisorName.textContent = `${supervisor} (${roleType})`;
                     supervisorLoggedInBar.classList.remove('hidden');
+                    if (supervisorLoginFields) supervisorLoginFields.classList.add('hidden');
 
                     const cases = Array.isArray(data.cases) ? data.cases : [];
                     if (cases.length === 0) {
@@ -750,6 +752,7 @@
             reviewSupervisorSelect.value = "";
             currentSupervisorName.textContent = "";
             supervisorLoggedInBar.classList.add('hidden');
+            if (supervisorLoginFields) supervisorLoginFields.classList.remove('hidden');
             reviewModal.classList.add('hidden');
             currentActiveRowIndex = null;
             pendingCasesContainer.innerHTML = `
@@ -759,6 +762,94 @@
                 </div>
             `;
             showCustomMessage("您已成功登出主管審核操作區。", "登出成功");
+        });
+
+        // ==================== 主管自行修改安全密碼 ====================
+        const openChangePinBtn = document.getElementById('openChangePinBtn');
+        const changePinModal = document.getElementById('changePinModal');
+        const closeChangePinModal = document.getElementById('closeChangePinModal');
+        const cancelChangePinBtn = document.getElementById('cancelChangePinBtn');
+        const saveChangePinBtn = document.getElementById('saveChangePinBtn');
+        const oldPinInput = document.getElementById('oldPinInput');
+        const newPinInput = document.getElementById('newPinInput');
+        const confirmNewPinInput = document.getElementById('confirmNewPinInput');
+        const changePinErrorMsg = document.getElementById('changePinErrorMsg');
+
+        function resetChangePinModal() {
+            oldPinInput.value = "";
+            newPinInput.value = "";
+            confirmNewPinInput.value = "";
+            [oldPinInput, newPinInput, confirmNewPinInput].forEach(el => { el.type = "password"; });
+            document.querySelectorAll('.toggle-pin-eye i').forEach(icon => {
+                icon.className = "fa-solid fa-eye-slash";
+            });
+            changePinErrorMsg.classList.add('hidden');
+        }
+
+        openChangePinBtn.addEventListener('click', () => {
+            resetChangePinModal();
+            changePinModal.classList.remove('hidden');
+        });
+        closeChangePinModal.addEventListener('click', () => changePinModal.classList.add('hidden'));
+        cancelChangePinBtn.addEventListener('click', () => changePinModal.classList.add('hidden'));
+
+        saveChangePinBtn.addEventListener('click', async () => {
+            const supervisorName = reviewSupervisorSelect.value;
+            const roleType = reviewRoleSelect.value;
+            const oldPin = oldPinInput.value.trim();
+            const newPin = newPinInput.value.trim();
+            const confirmNewPin = confirmNewPinInput.value.trim();
+
+            if (!supervisorName) {
+                changePinErrorMsg.textContent = "請先登入並確認主管姓名！";
+                changePinErrorMsg.classList.remove('hidden');
+                return;
+            }
+            if (!oldPin || !newPin || !confirmNewPin) {
+                changePinErrorMsg.textContent = "請完整填寫所有欄位！";
+                changePinErrorMsg.classList.remove('hidden');
+                return;
+            }
+            if (newPin !== confirmNewPin) {
+                changePinErrorMsg.textContent = "兩次輸入的新安全密碼不一致！";
+                changePinErrorMsg.classList.remove('hidden');
+                return;
+            }
+
+            changePinErrorMsg.classList.add('hidden');
+            saveChangePinBtn.disabled = true;
+            saveChangePinBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 更新中...`;
+
+            try {
+                const res = await fetch(SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: "changeApproverPin",
+                        supervisorName,
+                        roleType,
+                        oldPin,
+                        newPin
+                    })
+                });
+                const result = await res.json();
+
+                if (result.status === "success") {
+                    reviewPinInput.value = newPin;
+                    changePinModal.classList.add('hidden');
+                    showCustomMessage(result.message || "審核安全密碼已成功更新，並同步至帳號管理！", "修改成功");
+                } else {
+                    changePinErrorMsg.textContent = result.message || "密碼修改失敗，請確認原安全密碼是否正確。";
+                    changePinErrorMsg.classList.remove('hidden');
+                }
+            } catch (err) {
+                console.error(err);
+                changePinErrorMsg.textContent = "連線失敗，請稍後再試。";
+                changePinErrorMsg.classList.remove('hidden');
+            } finally {
+                saveChangePinBtn.disabled = false;
+                saveChangePinBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> 確認修改`;
+            }
         });
     </script>
 </body>
