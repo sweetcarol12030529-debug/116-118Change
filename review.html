@@ -82,6 +82,7 @@
                                 <select id="reviewRoleSelect" class="w-full rounded-xl border border-purple-300 bg-white p-2.5 text-base text-slate-800 focus:ring-2 focus:ring-purple-500 font-medium">
                                     <option value="子計畫負責人">第一關：子計畫負責人</option>
                                     <option value="各範疇副召集人">第二關：各範疇副召集人</option>
+                                    <option value="計畫執行秘書">第三關：計畫執行秘書</option>
                                 </select>
                             </div>
                             <div>
@@ -464,13 +465,17 @@
             { scope: "範疇四", roleType: "子計畫負責人", name: "顏貴珍" },
             { scope: "範疇四", roleType: "子計畫負責人", name: "陳志偉" },
             { scope: "範疇四", roleType: "子計畫負責人", name: "劉鎮榮" },
-            { scope: "範疇四", roleType: "各範疇副召集人", name: "範疇四副召集人" }
+            { scope: "範疇四", roleType: "各範疇副召集人", name: "範疇四副召集人" },
+            { scope: "全計畫", roleType: "計畫執行秘書", name: "陳祖裕顧問" }
         ];
 
         function renderReviewerOptions() {
             const selectedRole = reviewRoleSelect.value;
             const filtered = approversListCache.filter(item => {
                 const rType = String(item.roleType || "").trim();
+                if (selectedRole === "計畫執行秘書") {
+                    return rType === "計畫執行秘書" || rType.indexOf("執行秘書") !== -1;
+                }
                 if (selectedRole === "各範疇副召集人") {
                     return rType === "各範疇副召集人" || rType.indexOf("副召集人") !== -1;
                 }
@@ -479,7 +484,7 @@
 
             reviewSupervisorSelect.innerHTML = `<option value="">請選擇${selectedRole}...</option>`;
 
-            const scopes = ["範疇一", "範疇二", "範疇三", "範疇四"];
+            const scopes = ["全計畫", "範疇一", "範疇二", "範疇三", "範疇四"];
             const addedKeys = new Set();
 
             scopes.forEach(sc => {
