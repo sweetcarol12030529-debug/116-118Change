@@ -734,6 +734,27 @@
 
         approveActionBtn.addEventListener('click', () => submitReviewDecision("核准"));
         rejectActionBtn.addEventListener('click', () => submitReviewDecision("退件"));
+
+        // 主管登出功能
+        supervisorLogoutBtn.addEventListener('click', () => {
+            reviewPinInput.value = "";
+            reviewPinInput.type = "password";
+            if (togglePasswordIcon) {
+                togglePasswordIcon.className = "fa-solid fa-eye-slash";
+            }
+            reviewSupervisorSelect.value = "";
+            currentSupervisorName.textContent = "";
+            supervisorLoggedInBar.classList.add('hidden');
+            reviewModal.classList.add('hidden');
+            currentActiveRowIndex = null;
+            pendingCasesContainer.innerHTML = `
+                <div class="text-center py-8 text-slate-500 bg-white/60 rounded-2xl border border-purple-100">
+                    <i class="fa-solid fa-inbox text-3xl mb-2.5 text-purple-400"></i>
+                    <p class="text-base font-medium">您已登出。請重新選擇主管身分並輸入對應密碼以查詢待審核案件。</p>
+                </div>
+            `;
+            showCustomMessage("您已成功登出主管審核操作區。", "登出成功");
+        });
     </script>
 </body>
 </html>
