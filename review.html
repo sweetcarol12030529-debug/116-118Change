@@ -720,16 +720,20 @@
             };
 
             try {
-                await fetch(SCRIPT_URL, {
+                const res = await fetch(SCRIPT_URL, {
                     method: 'POST',
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify(payload)
                 });
+                const result = await res.json();
 
-                showCustomMessage(`審核結果已成功儲存：[${decision}]`, "審核完成");
-                reviewModal.classList.add('hidden');
-                fetchPendingBtn.click();
+                if (result.status === "success") {
+                    showCustomMessage(`審核結果已成功儲存：[${decision}]`, "審核完成");
+                    reviewModal.classList.add('hidden');
+                    fetchPendingBtn.click();
+                } else {
+                    showCustomMessage(result.message || "送出審核結果失敗，請稍後再試。", "錯誤");
+                }
             } catch (err) {
                 console.error(err);
                 showCustomMessage("送出審核結果時發生錯誤。", "錯誤");
@@ -739,18 +743,14 @@
             }
         }
 
-        approveActionBtn.addEventListener('click', () => submitReviewDecision("核准"));
-        rejectActionBtn.addEventListener('click', () => submitReviewDecision("退件"));
+        approveActionBtn.addEventListener('click', () => submitReviewDecision('核准'));
+        rejectActionBtn.addEventListener('click', () => submitReviewDecision('退件'));
 
-        // 主管登出功能
+        // 主管登出按鈕
         supervisorLogoutBtn.addEventListener('click', () => {
-            reviewPinInput.value = "";
-            reviewPinInput.type = "password";
-            if (togglePasswordIcon) {
-                togglePasswordIcon.className = "fa-solid fa-eye-slash";
-            }
-            reviewSupervisorSelect.value = "";
-            currentSupervisorName.textContent = "";
+            reviewPinInput.value = '';
+            reviewPinInput.type = 'password';
+            if (togglePasswordIcon) togglePasswordIcon.className = 'fa-solid fa-eye-slash';
             supervisorLoggedInBar.classList.add('hidden');
             if (supervisorLoginFields) supervisorLoginFields.classList.remove('hidden');
             reviewModal.classList.add('hidden');
@@ -758,13 +758,12 @@
             pendingCasesContainer.innerHTML = `
                 <div class="text-center py-8 text-slate-500 bg-white/60 rounded-2xl border border-purple-100">
                     <i class="fa-solid fa-inbox text-3xl mb-2.5 text-purple-400"></i>
-                    <p class="text-base font-medium">您已登出。請重新選擇主管身分並輸入對應密碼以查詢待審核案件。</p>
+                    <p class="text-base font-medium">您已成功登出。請選擇主管身分並輸入對應密碼以查詢待審核案件。</p>
                 </div>
             `;
-            showCustomMessage("您已成功登出主管審核操作區。", "登出成功");
         });
 
-        // ==================== 主管自行修改安全密碼 ====================
+        // 修改審核安全密碼彈窗控制
         const openChangePinBtn = document.getElementById('openChangePinBtn');
         const changePinModal = document.getElementById('changePinModal');
         const closeChangePinModal = document.getElementById('closeChangePinModal');
@@ -775,19 +774,22 @@
         const confirmNewPinInput = document.getElementById('confirmNewPinInput');
         const changePinErrorMsg = document.getElementById('changePinErrorMsg');
 
-        function resetChangePinModal() {
-            oldPinInput.value = "";
-            newPinInput.value = "";
-            confirmNewPinInput.value = "";
-            [oldPinInput, newPinInput, confirmNewPinInput].forEach(el => { el.type = "password"; });
-            document.querySelectorAll('.toggle-pin-eye i').forEach(icon => {
-                icon.className = "fa-solid fa-eye-slash";
+        function resetChangePinModalFields() {
+            [oldPinInput, newPinInput, confirmNewPinInput].forEach(input => {
+                if (input) {
+                    input.value = '';
+                    input.type = 'password';
+                }
+            });
+            document.querySelectorAll('#changePinModal .toggle-pin-eye i').forEach(icon => {
+                icon.className = 'fa-solid fa-eye-slash';
             });
             changePinErrorMsg.classList.add('hidden');
+            changePinErrorMsg.textContent = '';
         }
 
         openChangePinBtn.addEventListener('click', () => {
-            resetChangePinModal();
+            resetChangePinModalFields();
             changePinModal.classList.remove('hidden');
         });
         closeChangePinModal.addEventListener('click', () => changePinModal.classList.add('hidden'));
@@ -798,19 +800,19 @@
             const roleType = reviewRoleSelect.value;
             const oldPin = oldPinInput.value.trim();
             const newPin = newPinInput.value.trim();
-            const confirmNewPin = confirmNewPinInput.value.trim();
+            const confirmPin = confirmNewPinInput.value.trim();
 
             if (!supervisorName) {
-                changePinErrorMsg.textContent = "請先登入並確認主管姓名！";
+                changePinErrorMsg.textContent = "找不到目前登入的主管身分，請重新登入後再試！";
                 changePinErrorMsg.classList.remove('hidden');
                 return;
             }
-            if (!oldPin || !newPin || !confirmNewPin) {
-                changePinErrorMsg.textContent = "請完整填寫所有欄位！";
+            if (!oldPin || !newPin || !confirmPin) {
+                changePinErrorMsg.textContent = "請完整填寫所有密碼欄位！";
                 changePinErrorMsg.classList.remove('hidden');
                 return;
             }
-            if (newPin !== confirmNewPin) {
+            if (newPin !== confirmPin) {
                 changePinErrorMsg.textContent = "兩次輸入的新安全密碼不一致！";
                 changePinErrorMsg.classList.remove('hidden');
                 return;
@@ -826,10 +828,10 @@
                     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                     body: JSON.stringify({
                         action: "changeApproverPin",
-                        supervisorName,
-                        roleType,
-                        oldPin,
-                        newPin
+                        supervisorName: supervisorName,
+                        roleType: roleType,
+                        oldPin: oldPin,
+                        newPin: newPin
                     })
                 });
                 const result = await res.json();
@@ -837,9 +839,9 @@
                 if (result.status === "success") {
                     reviewPinInput.value = newPin;
                     changePinModal.classList.add('hidden');
-                    showCustomMessage(result.message || "審核安全密碼已成功更新，並同步至帳號管理！", "修改成功");
+                    showCustomMessage("審核安全密碼已成功更新，並同步至帳號管理！", "修改成功");
                 } else {
-                    changePinErrorMsg.textContent = result.message || "密碼修改失敗，請確認原安全密碼是否正確。";
+                    changePinErrorMsg.textContent = result.message || "修改失敗，請確認原安全密碼是否正確！";
                     changePinErrorMsg.classList.remove('hidden');
                 }
             } catch (err) {
