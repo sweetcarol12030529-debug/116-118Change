@@ -382,7 +382,10 @@
                     <option value="範疇三">範疇三</option>
                     <option value="範疇四">範疇四</option>
                 </select>
-                <input type="text" id="admTargetNote" placeholder="備註 (選填)" class="rounded-xl border border-slate-300 bg-white p-2.5 text-sm">
+                <select id="admTargetSubProject" class="rounded-xl border border-slate-300 bg-white p-2.5 text-sm">
+                    <option value="全部">授權子計畫：全部</option>
+                </select>
+                <input type="text" id="admTargetNote" placeholder="備註 (選填)" class="rounded-xl border border-slate-300 bg-white p-2.5 text-sm sm:col-span-2 lg:col-span-2">
                 <div class="sm:col-span-2 lg:col-span-3 flex gap-2">
                     <button type="button" id="admSaveUserBtn" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-5 rounded-xl text-sm cursor-pointer">
                         <i class="fa-solid fa-floppy-disk mr-1"></i> 新增 / 更新帳號
@@ -1351,7 +1354,8 @@
         function updateSubProjectsByPrefix(prefix) {
             const sc = (prefix === 'from' ? fromScopeSelect : toScopeSelect).value;
             const spEl = prefix === 'from' ? fromSubProjectSelect : toSubProjectSelect;
-            const isFromSubProjRestricted = (prefix === 'from' && currentAuth && currentAuth.role !== "管理者" && currentAuth.allowedSubProject && currentAuth.allowedSubProject !== "全部");
+            const allowedSub = (currentAuth && currentAuth.allowedSubProject) ? String(currentAuth.allowedSubProject).trim() : "";
+            const isFromSubProjRestricted = (prefix === 'from' && currentAuth && currentAuth.role !== "管理者" && allowedSub !== "" && allowedSub !== "全部");
 
             spEl.innerHTML = isFromSubProjRestricted
                 ? ''
@@ -1359,15 +1363,27 @@
             resetCascade(prefix);
 
             if (sc && scopeSubProjectsMap[sc]) {
+                let addedCount = 0;
                 scopeSubProjectsMap[sc].forEach(sp => {
-                    if (isFromSubProjRestricted && sp !== currentAuth.allowedSubProject) return;
+                    if (isFromSubProjRestricted && sp.trim() !== allowedSub) return;
                     const opt = document.createElement('option');
                     opt.value = sp;
                     opt.textContent = sp;
                     spEl.appendChild(opt);
+                    addedCount++;
                 });
-                if (isFromSubProjRestricted && spEl.options.length > 0) {
-                    spEl.value = currentAuth.allowedSubProject;
+
+                // 若限定子計畫比對不到任何項目，自動退回顯示該範疇下的所有子計畫，避免選單空白
+                if (isFromSubProjRestricted && addedCount === 0) {
+                    spEl.innerHTML = `<option value="">請選擇流出子計畫名稱...</option>`;
+                    scopeSubProjectsMap[sc].forEach(sp => {
+                        const opt = document.createElement('option');
+                        opt.value = sp;
+                        opt.textContent = sp;
+                        spEl.appendChild(opt);
+                    });
+                } else if (isFromSubProjRestricted && addedCount > 0) {
+                    spEl.value = spEl.options[0].value;
                 }
             }
         }
@@ -1782,10 +1798,30 @@
         const adminUsersListContainer = document.getElementById('adminUsersListContainer');
         const admSaveUserBtn = document.getElementById('admSaveUserBtn');
         const admRefreshUsersBtn = document.getElementById('admRefreshUsersBtn');
+        const admTargetScope = document.getElementById('admTargetScope');
+        const admTargetSubProject = document.getElementById('admTargetSubProject');
+
+        function updateAdminSubProjectOptions(scopeVal, selectedSub = "全部") {
+            admTargetSubProject.innerHTML = `<option value="全部">授權子計畫：全部</option>`;
+            if (scopeVal && scopeVal !== "全部" && scopeSubProjectsMap[scopeVal]) {
+                scopeSubProjectsMap[scopeVal].forEach(sp => {
+                    const opt = document.createElement('option');
+                    opt.value = sp;
+                    opt.textContent = sp;
+                    admTargetSubProject.appendChild(opt);
+                });
+            }
+            admTargetSubProject.value = Array.from(admTargetSubProject.options).some(o => o.value === selectedSub) ? selectedSub : "全部";
+        }
+
+        admTargetScope.addEventListener('change', () => {
+            updateAdminSubProjectOptions(admTargetScope.value, "全部");
+        });
 
         openAdminPanelBtn.addEventListener('click', () => {
             if (!currentAuth || currentAuth.role !== "管理者") return;
             adminUsersModal.classList.remove('hidden');
+            updateAdminSubProjectOptions(admTargetScope.value, admTargetSubProject.value || "全部");
             loadAdminUsers();
         });
         closeAdminUsersModal.addEventListener('click', () => adminUsersModal.classList.add('hidden'));
@@ -1799,13 +1835,14 @@
                 const data = await res.json();
                 if (data.status === "success" && Array.isArray(data.users)) {
                     let html = `<table class="w-full text-sm text-left border-collapse">
-                        <thead><tr class="bg-slate-100 border-b"><th class="p-2.5">帳號</th><th class="p-2.5">密碼</th><th class="p-2.5">姓名</th><th class="p-2.5">權限</th><th class="p-2.5">授權範疇</th><th class="p-2.5">備註</th><th class="p-2.5">操作</th></tr></thead><tbody>`;
+                        <thead><tr class="bg-slate-100 border-b"><th class="p-2.5">帳號</th><th class="p-2.5">密碼</th><th class="p-2.5">姓名</th><th class="p-2.5">權限</th><th class="p-2.5">授權範疇</th><th class="p-2.5">授權子計畫</th><th class="p-2.5">備註</th><th class="p-2.5">操作</th></tr></thead><tbody>`;
                     data.users.forEach(u => {
                         const safeAcc = String(u.account || '').replace(/'/g, "\\'");
                         const safePwd = String(u.password || '').replace(/'/g, "\\'");
                         const safeName = String(u.userName || '').replace(/'/g, "\\'");
                         const safeRole = String(u.role || '').replace(/'/g, "\\'");
                         const safeScope = String(u.allowedScope || '').replace(/'/g, "\\'");
+                        const safeSubProj = String(u.allowedSubProject || '全部').replace(/'/g, "\\'");
                         const safeNote = String(u.note || '').replace(/'/g, "\\'");
                         html += `<tr class="border-b hover:bg-slate-50">
                             <td class="p-2.5 font-bold">${u.account}</td>
@@ -1813,9 +1850,10 @@
                             <td class="p-2.5">${u.userName}</td>
                             <td class="p-2.5">${u.role}</td>
                             <td class="p-2.5">${u.allowedScope}</td>
+                            <td class="p-2.5">${u.allowedSubProject || '全部'}</td>
                             <td class="p-2.5 text-slate-500">${u.note}</td>
                             <td class="p-2.5">
-                                <button type="button" onclick="fillAdminUserForm('${safeAcc}','${safePwd}','${safeName}','${safeRole}','${safeScope}','${safeNote}')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer">編輯</button>
+                                <button type="button" onclick="fillAdminUserForm('${safeAcc}','${safePwd}','${safeName}','${safeRole}','${safeScope}','${safeSubProj}','${safeNote}')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-bold px-2.5 py-1 rounded-lg cursor-pointer">編輯</button>
                             </td>
                         </tr>`;
                     });
@@ -1827,12 +1865,13 @@
             }
         }
 
-        window.fillAdminUserForm = function(acc, pwd, name, role, scope, note) {
+        window.fillAdminUserForm = function(acc, pwd, name, role, scope, subProj, note) {
             document.getElementById('admTargetAcc').value = acc;
             document.getElementById('admTargetPwd').value = pwd;
             document.getElementById('admTargetName').value = name;
             document.getElementById('admTargetRole').value = role || '一般使用者';
-            document.getElementById('admTargetScope').value = scope || '全部';
+            admTargetScope.value = scope || '全部';
+            updateAdminSubProjectOptions(admTargetScope.value, subProj || '全部');
             document.getElementById('admTargetNote').value = note || '';
         };
 
@@ -1842,7 +1881,8 @@
             const targetPassword = document.getElementById('admTargetPwd').value.trim();
             const targetName = document.getElementById('admTargetName').value.trim();
             const targetRole = document.getElementById('admTargetRole').value;
-            const targetScope = document.getElementById('admTargetScope').value;
+            const targetScope = admTargetScope.value;
+            const targetSubProject = (targetRole === "管理者" || targetScope === "全部") ? "全部" : (admTargetSubProject.value || "全部");
             const targetNote = document.getElementById('admTargetNote').value.trim();
 
             if (!targetAccount || !targetPassword || !targetName) {
@@ -1865,7 +1905,7 @@
                         targetName,
                         targetRole,
                         targetScope,
-                        targetSubProject: "全部",
+                        targetSubProject,
                         targetNote
                     })
                 });
